@@ -1,10 +1,38 @@
 {% extends "base.html" %}
-{% from "components.html" import invoice_state, pill %}
+{% from "components.html" import banner, empty_state, invoice_state, pill %}
 {% block content %}
 <header class="page-head">
-  <div><h1>Обзор</h1><p class="muted">{{ today.strftime('%d.%m.%Y') }} · МСК</p></div>
-  {% if mode == 'demo' %}<a class="button primary" href="/invoices/new">Создать счёт</a>{% else %}<a class="button primary" href="/payments">Найти платёж</a>{% endif %}
+  <div>
+    <h1>Обзор</h1>
+    <p class="page-subtitle number">{{ today.strftime('%d.%m.%Y') }} · МСК · {{ mode | label }}</p>
+  </div>
+  <div class="page-head-actions">
+    {% if mode == 'demo' %}
+    <a class="button primary" href="/invoices/new">Создать счёт</a>
+    {% else %}
+    <a class="button primary" href="/payments">Найти платёж</a>
+    {% endif %}
+  </div>
 </header>
+
+{% if overdue_count %}
+  {{ banner(
+    'Есть счета с истёкшим сроком оплаты',
+    'По ' ~ overdue_count ~ ' открытым счетам наступил срок оплаты. Проверьте задачи или статус поступления средств.',
+    'warm',
+    'Перейти к задачам →',
+    '/tasks'
+  ) }}
+{% elif mode == 'yookassa_test' %}
+  {{ banner(
+    'Подключён тестовый магазин ЮKassa (MCP)',
+    'Создание счетов и симуляция оплаты отключены в этом режиме. Вы можете искать операции по точному ID и расследовать возвраты.',
+    'info',
+    'Проверить платёж по ID →',
+    '/payments'
+  ) }}
+{% endif %}
+
 <section class="metrics" aria-label="Состояние операций">
   {% for label, number, url, tone in [
     ('Открытые счета', invoice_count, '/invoices', ''),
@@ -12,38 +40,64 @@
     ('Открытые задачи', task_count, '/tasks', ''),
     ('Открытые дела', case_count, '/refund-cases', '')
   ] %}
-  <a href="{{ url }}" class="metric {{ tone }}"><span>{{ label }}</span><strong>{{ number }}</strong></a>
+  <a href="{{ url }}" class="metric {{ tone }}">
+    <span class="metric-label">{{ label }}</span>
+    <strong class="metric-value number">{{ number }}</strong>
+  </a>
   {% endfor %}
 </section>
+
 <div class="overview-grid">
   <section class="panel">
-    <div class="panel-head"><h2>Требуют внимания</h2><a href="/tasks">Все задачи</a></div>
+    <div class="panel-head">
+      <h2>Требуют внимания</h2>
+      <a class="panel-link" href="/tasks">Все задачи</a>
+    </div>
     {% if tasks %}
     <ul class="queue">
       {% for task, invoice_title in tasks %}
       <li>
-        <div><a class="record-link" href="/invoices/{{ task.invoice_id }}">{{ invoice_title }}</a>
-          <small>Счёт № {{ '%04d' | format(task.invoice_id) }} · Срок {{ task.due_at | local_time }}</small></div>
+        <div>
+          <a class="record-link" href="/invoices/{{ task.invoice_id }}">{{ invoice_title }}</a>
+          <small class="number">Счёт № {{ '%04d' | format(task.invoice_id) }} · Срок {{ task.due_at | local_time }}</small>
+        </div>
         {{ pill('Просрочка оплаты', 'alert') }}
       </li>
       {% endfor %}
     </ul>
-    {% else %}<p class="empty">Открытых задач нет.</p>{% endif %}
+    {% else %}
+    {{ empty_state('Открытых задач нет', 'Все текущие счета оплачены в срок или ещё не достигли даты контроля.') }}
+    {% endif %}
   </section>
+
   <section class="panel">
-    <div class="panel-head"><h2>Открытые дела</h2><a href="/refund-cases">Все дела</a></div>
+    <div class="panel-head">
+      <h2>Открытые дела</h2>
+      <a class="panel-link" href="/refund-cases">Все дела</a>
+    </div>
     {% if recent_cases %}
     <ul class="queue">
       {% for case in recent_cases %}
-      <li><div><a class="record-link" href="/refund-cases/{{ case.id }}">Дело № {{ '%04d' | format(case.id) }}</a>
-        <small class="truncate">{{ case.description }}</small></div></li>
+      <li>
+        <div>
+          <a class="record-link number" href="/refund-cases/{{ case.id }}">Дело № {{ '%04d' | format(case.id) }}</a>
+          <small class="truncate">{{ case.description }}</small>
+        </div>
+        {{ pill('Открыто', 'info') }}
+      </li>
       {% endfor %}
     </ul>
-    {% else %}<p class="empty">Открытых дел нет.</p>{% endif %}
+    {% else %}
+    {{ empty_state('Открытых дел нет', 'Откройте карточку платежа, чтобы начать расследование по возврату.') }}
+    {% endif %}
   </section>
 </div>
+
 <section class="panel">
-  <div class="panel-head"><h2>Последние счета</h2><a href="/invoices">Все счета</a></div>
+  <div class="panel-head">
+    <h2>Последние счета</h2>
+    <a class="panel-link" href="/invoices">Все счета</a>
+  </div>
   {% include "invoice_table.html" with context %}
 </section>
 {% endblock %}

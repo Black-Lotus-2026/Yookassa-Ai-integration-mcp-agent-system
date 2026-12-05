@@ -1,15 +1,38 @@
-{% from "components.html" import invoice_state %}
+{% from "components.html" import empty_state, invoice_state %}
 {% set displayed = rows if rows is defined else recent_invoices %}
 {% if displayed %}
 <div class="table-wrap" tabindex="0" role="region" aria-label="Список счетов">
-<table>
-  <thead><tr><th scope="col">Счёт</th><th scope="col">Статус</th><th scope="col">Срок оплаты</th><th scope="col" class="number">Сумма</th></tr></thead>
-  <tbody>{% for row in displayed %}
-  <tr>
-    <td><a class="record-link" href="/invoices/{{ row.id }}">{{ row.title }}</a><small>№ {{ '%04d' | format(row.id) }}</small></td>
-    <td>{{ invoice_state(row) }}</td><td class="nowrap">{{ row.due_at | local_time }}</td><td class="number">{{ row.amount_minor | money }}</td>
-  </tr>
-  {% endfor %}</tbody>
-</table>
+  <table data-filter-table="invoices">
+    <thead>
+      <tr>
+        <th scope="col">Счёт</th>
+        <th scope="col">Статус</th>
+        <th scope="col">Срок оплаты</th>
+        <th scope="col" class="number">Сумма</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for row in displayed %}
+      {% set status_text = 'Просрочен' if overdue(row) else (row.state | label) %}
+      <tr
+        data-search="{{ row.title }} {{ '%04d' | format(row.id) }} {{ row.id }}"
+        data-status="{{ status_text }}"
+        data-amount="{{ (row.amount_minor / 100) }}"
+        data-date="{{ row.due_at.strftime('%Y-%m-%d') }}"
+      >
+        <td>
+          <a class="record-link" href="/invoices/{{ row.id }}">{{ row.title }}</a>
+          <small class="number">№ {{ '%04d' | format(row.id) }}</small>
+        </td>
+        <td>{{ invoice_state(row) }}</td>
+        <td class="nowrap number">{{ row.due_at | local_time }}</td>
+        <td class="number amount-cell">{{ row.amount_minor | money }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
 </div>
-{% else %}<p class="empty">Счетов пока нет.</p>{% endif %}
+{{ empty_state('Ничего не найдено', 'Нет счетов, соответствующих заданным фильтрам. Попробуйте сбросить ограничения.', hidden=True) }}
+{% else %}
+{{ empty_state('Счетов пока нет', 'Создайте первый счёт, чтобы сформировать ссылку на оплату и отслеживать срок.') }}
+{% endif %}

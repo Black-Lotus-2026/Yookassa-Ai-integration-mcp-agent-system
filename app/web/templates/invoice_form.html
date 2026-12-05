@@ -1,18 +1,36 @@
 {% extends "base.html" %}
 {% from "components.html" import csrf %}
 {% block content %}
-<a class="back" href="/invoices">← Счета</a>
-<header class="page-head"><h1>Новый счёт</h1></header>
+<a class="back" href="/invoices">← К списку счетов</a>
+<header class="page-head">
+  <div>
+    <h1>Новый счёт</h1>
+    <p class="page-subtitle">Создание черновика счёта для последующего подтверждения менеджером</p>
+  </div>
+</header>
 <section class="panel form-panel">
-  <form method="post" action="/invoices" class="field-stack" data-busy="Сохраняем…">
+  <div class="panel-head"><h2>Параметры счёта</h2></div>
+  <form method="post" action="/invoices" class="field-stack panel-form" data-busy="Сохраняем…">
     {{ csrf(user) }}
     <input type="hidden" name="request_key" value="{{ key }}">
-    <label>Назначение<input name="title" maxlength="160" placeholder="Например, поддержка интернет-магазина" required autofocus></label>
+    <label>Назначение
+      <input name="title" maxlength="160" placeholder="Например, поддержка интернет-магазина" required autofocus>
+    </label>
     <div class="form-grid">
-      <label>Сумма, ₽<input name="amount" inputmode="decimal" placeholder="18500,00" maxlength="16" required></label>
-      <label>Срок оплаты, МСК<input type="datetime-local" name="due_at" value="{{ default_due }}" required></label>
+      <label>Сумма, ₽
+        <div class="input-with-icon right">
+          <input name="amount" inputmode="decimal" placeholder="18500,00" maxlength="16" class="number" required>
+          <span class="field-suffix" aria-hidden="true">₽</span>
+        </div>
+      </label>
+      <label>Срок оплаты, МСК
+        <input type="datetime-local" name="due_at" value="{{ default_due }}" class="number" required>
+      </label>
     </div>
-    <div class="actions"><button type="submit" class="button primary">Сохранить черновик</button><a class="button secondary" href="/invoices">Отмена</a></div>
+    <div class="actions">
+      <button type="submit" class="button primary">Сохранить черновик</button>
+      <a class="button secondary" href="/invoices">Отмена</a>
+    </div>
   </form>
 </section>
 {% endblock %}

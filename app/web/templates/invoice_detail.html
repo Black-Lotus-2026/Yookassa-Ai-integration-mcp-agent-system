@@ -1,23 +1,40 @@
 {% extends "base.html" %}
-{% from "components.html" import action, event_list, invoice_state, pill %}
+{% from "components.html" import action, banner, event_list, invoice_state, pill %}
 {% block content %}
 <a class="back" href="/invoices">← Счета</a>
 <header class="page-head">
-  <div><div class="heading-line"><h1>{{ title }}</h1>{{ invoice_state(invoice) }}</div><p>{{ invoice.title }}</p></div>
-  {% if user.role == 'manager' and invoice.state == 'draft' %}
-  {{ action('/invoices/' ~ invoice.id ~ '/issue', 'Выставить счёт', user, 'primary', 'Выставляем…') }}
-  {% elif user.role == 'manager' and can_simulate %}
-  {{ action('/invoices/' ~ invoice.id ~ '/simulate-payment', 'Симулировать оплату', user, 'primary', 'Проводим оплату…') }}
-  {% endif %}
+  <div>
+    <div class="heading-line">
+      <h1 class="number">{{ title }}</h1>
+      {{ invoice_state(invoice) }}
+    </div>
+    <p class="page-subtitle">{{ invoice.title }}</p>
+  </div>
+  <div class="page-head-actions">
+    {% if user.role == 'manager' and invoice.state == 'draft' %}
+    {{ action('/invoices/' ~ invoice.id ~ '/issue', 'Выставить счёт', user, 'primary', 'Выставляем…') }}
+    {% elif user.role == 'manager' and can_simulate %}
+    {{ action('/invoices/' ~ invoice.id ~ '/simulate-payment', 'Симулировать оплату', user, 'primary', 'Проводим оплату…') }}
+    {% endif %}
+  </div>
 </header>
+
+{% if overdue(invoice) %}
+  {{ banner(
+    'Срок оплаты по счёту наступил',
+    'В системе зафиксирована просрочка. Менеджер может провести демооплату или дождаться истечения ссылки.',
+    'warm'
+  ) }}
+{% endif %}
+
 <div class="detail-grid">
   <section class="panel">
     <div class="panel-head"><h2>Реквизиты счёта</h2></div>
     <dl class="facts">
       <div><dt>Сумма</dt><dd class="amount">{{ invoice.amount_minor | money }}</dd></div>
-      <div><dt>Срок оплаты</dt><dd>{{ invoice.due_at | local_time }}</dd></div>
-      <div><dt>Выставлен</dt><dd>{{ invoice.issued_at | local_time }}</dd></div>
-      {% if invoice.demo_token %}<div><dt>Демоссылка действует до</dt><dd>{{ invoice.link_expires_at | local_time }}</dd></div>{% endif %}
+      <div><dt>Срок оплаты</dt><dd class="number">{{ invoice.due_at | local_time }}</dd></div>
+      <div><dt>Выставлен</dt><dd class="number">{{ invoice.issued_at | local_time }}</dd></div>
+      {% if invoice.demo_token %}<div><dt>Демоссылка действует до</dt><dd class="number">{{ invoice.link_expires_at | local_time }}</dd></div>{% endif %}
     </dl>
     {% if invoice.demo_token and invoice.state != 'expired' %}
     <div class="panel-action">
@@ -25,13 +42,16 @@
       <button type="button" class="button secondary copy-button" data-copy hidden>Скопировать</button>
       <span class="small" role="status" data-copy-status></span>
     </div>
-    {% elif invoice.state == 'draft' %}<p class="panel-action muted">Демоссылка появится после подтверждения менеджером.</p>{% endif %}
+    {% elif invoice.state == 'draft' %}
+    <p class="panel-action muted">Демоссылка появится после подтверждения менеджером.</p>
+    {% endif %}
   </section>
+
   <section class="panel">
     <div class="panel-head"><h2>Связанные записи</h2></div>
     <dl class="facts">
-      <div><dt>Платёж</dt><dd>{% if payment %}<a class="identifier" href="/payments/{{ payment.id }}">{{ payment.external_id }}</a>{% else %}Ожидается{% endif %}</dd></div>
-      <div><dt>Задача о просрочке</dt><dd>{% if task %}<a href="/tasks#task-{{ task.id }}">№ {{ '%04d' | format(task.id) }}</a> {{ pill('Открыта' if task.state == 'open' else 'Закрыта', 'alert' if task.state == 'open' else 'success') }}{% else %}—{% endif %}</dd></div>
+      <div><dt>Платёж</dt><dd>{% if payment %}<a class="identifier" href="/payments/{{ payment.id }}">{{ payment.external_id }}</a>{% else %}<span class="muted">Ожидается</span>{% endif %}</dd></div>
+      <div><dt>Задача о просрочке</dt><dd>{% if task %}<a class="number" href="/tasks#task-{{ task.id }}">№ {{ '%04d' | format(task.id) }}</a> {{ pill('Открыта' if task.state == 'open' else 'Закрыта', 'alert' if task.state == 'open' else 'success') }}{% else %}<span class="muted">—</span>{% endif %}</dd></div>
     </dl>
   </section>
 </div>

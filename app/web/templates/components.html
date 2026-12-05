@@ -25,21 +25,50 @@
   </form>
 {%- endmacro %}
 
+{% macro banner(title, body='', tone='info', link_text='', link_href='', role='status') -%}
+  <div class="info-banner {{ tone }}" role="{{ role }}">
+    <span class="banner-icon" aria-hidden="true">
+      <svg class="ico" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/><path d="M10 6.5v4.5M10 13.7h.01"/></svg>
+    </span>
+    <div class="banner-body">
+      <strong class="banner-title">{{ title }}</strong>
+      {% if body %}<p class="banner-text">{{ body }}</p>{% endif %}
+      {% if link_text and link_href %}<a class="banner-link" href="{{ link_href }}">{{ link_text }}</a>{% endif %}
+    </div>
+  </div>
+{%- endmacro %}
+
+{% macro empty_state(title='Ничего не найдено', hint='Попробуйте изменить условия поиска или сбросить фильтры.', hidden=False) -%}
+  <div class="empty-state" {% if hidden %}data-filter-empty hidden{% endif %}>
+    <div class="empty-icon-box" aria-hidden="true">
+      <svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>
+    </div>
+    <strong class="empty-title">{{ title }}</strong>
+    <p class="empty-hint">{{ hint }}</p>
+  </div>
+{%- endmacro %}
+
 {% macro event_list(events) -%}
   <section class="panel">
     <div class="panel-head"><h2>История действий</h2></div>
     {% if events %}
     <ol class="timeline">
       {% for event in events %}
-      <li><div><strong>{{ event.action | label }}</strong>
-        {% if event.action == 'task.closed' %}<small>{{ 'Счёт оплачен' if event.changes.reason == 'paid' else 'Демоссылка истекла' }}</small>{% endif %}
-        {% if event.action == 'case.rechecked' %}
-        <small>{{ 'Остаток не подтверждён' if event.changes.result == 'unverified' else event.changes.result | label }}
-        {% if event.changes.automatic_checks_exhausted %} · Лимит автопроверок исчерпан{% endif %}</small>
-        {% endif %}
-      </div><time datetime="{{ event.created_at.isoformat() }}">{{ event.created_at | local_time }}</time></li>
+      <li>
+        <div>
+          <strong>{{ event.action | label }}</strong>
+          {% if event.action == 'task.closed' %}<small>{{ 'Счёт оплачен' if event.changes.reason == 'paid' else 'Демоссылка истекла' }}</small>{% endif %}
+          {% if event.action == 'case.rechecked' %}
+          <small>{{ 'Остаток не подтверждён' if event.changes.result == 'unverified' else event.changes.result | label }}
+          {% if event.changes.automatic_checks_exhausted %} · Лимит автопроверок исчерпан{% endif %}</small>
+          {% endif %}
+        </div>
+        <time datetime="{{ event.created_at.isoformat() }}">{{ event.created_at | local_time }}</time>
+      </li>
       {% endfor %}
     </ol>
-    {% else %}<p class="empty">Событий пока нет.</p>{% endif %}
+    {% else %}
+    {{ empty_state('Событий пока нет', 'Действия по записи появятся в журнале автоматически.') }}
+    {% endif %}
   </section>
 {%- endmacro %}
