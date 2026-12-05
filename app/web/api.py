@@ -19,7 +19,10 @@ User = Annotated[Actor, Depends(actor)]
 FIELDS = {
     Invoice: "id title amount_minor currency state due_at link_expires_at issued_at created_at",
     Payment: "id external_id invoice_id amount_minor currency provider_status provider_created_at verified_at attempted_at check_state",
-    RefundCase: "id payment_id description state facts investigation_state investigated_at explanation explanation_state resolved_at resolution created_at",
+    RefundCase: (
+        "id payment_id description state facts investigation_state investigated_at next_check_at "
+        "automatic_checks explanation explanation_state resolved_at resolution created_at"
+    ),
     Task: "id invoice_id kind state due_at created_at closed_at close_reason",
 }
 

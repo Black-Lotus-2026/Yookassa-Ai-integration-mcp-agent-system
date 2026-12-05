@@ -21,6 +21,7 @@
       <div class="total"><dt>Расчётный остаток</dt><dd class="amount">{{ facts.remaining_minor | money if facts.result == 'confirmed' else '—' }}</dd></div>
       <div><dt>Данные платежа получены</dt><dd>{{ facts.payment_received_at | local_time }}</dd></div>
       <div><dt>История получена</dt><dd>{{ facts.refunds_received_at | local_time }}</dd></div>
+      {% if case.next_check_at %}<div><dt>Следующая автопроверка</dt><dd>{{ case.next_check_at | local_time }}</dd></div>{% endif %}
     </dl>
     {% if facts.result == 'unverified' %}<div class="notice alert inset" role="status"><strong>Остаток не подтверждён</strong><br>{{ facts.problem | label }}</div>
     {% elif facts.result == 'payment_unsuccessful' %}<p class="notice inset">Остаток рассчитывается для успешного платежа.</p>{% endif %}

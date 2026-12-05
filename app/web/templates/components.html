@@ -33,6 +33,10 @@
       {% for event in events %}
       <li><div><strong>{{ event.action | label }}</strong>
         {% if event.action == 'task.closed' %}<small>{{ 'Счёт оплачен' if event.changes.reason == 'paid' else 'Демоссылка истекла' }}</small>{% endif %}
+        {% if event.action == 'case.rechecked' %}
+        <small>{{ 'Остаток не подтверждён' if event.changes.result == 'unverified' else event.changes.result | label }}
+        {% if event.changes.automatic_checks_exhausted %} · Лимит автопроверок исчерпан{% endif %}</small>
+        {% endif %}
       </div><time datetime="{{ event.created_at.isoformat() }}">{{ event.created_at | local_time }}</time></li>
       {% endfor %}
     </ol>

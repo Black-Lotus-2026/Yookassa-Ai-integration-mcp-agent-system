@@ -10,7 +10,15 @@ from app.modules.refunds.facts import RefundFacts
 
 Line = Literal["balance", "reserved", "canceled", "incomplete", "payment_status"]
 Missing = Literal["complete_history", "cancellation_reason"]
-NextStep = Literal["review_case", "retry_check", "check_payment", "wait_for_refund", "check_cancellation"]
+NextStep = Literal[
+    "review_case",
+    "retry_check",
+    "check_payment",
+    "wait_for_refund",
+    "check_cancellation",
+    "check_access",
+    "verify_history",
+]
 
 
 class Explanation(BaseModel):
@@ -38,6 +46,8 @@ NEXT = {
     "check_payment": "Уточните состояние исходного платежа и обновите проверку.",
     "wait_for_refund": "Проверьте статус ожидающего возврата перед решением.",
     "check_cancellation": "Уточните детали отмены в источнике перед решением.",
+    "check_access": "Уточните доступ к операции в настройках подключения ЮKassa.",
+    "verify_history": "Сверьте платёж и историю возвратов в источнике.",
 }
 
 
@@ -50,7 +60,13 @@ def explanation_context(facts: RefundFacts):
         evidence["verification"] = {"result": facts.result, "problem": facts.problem}
         available["incomplete"] = "verification"
         missing.append("complete_history")
-        steps.append("retry_check")
+        steps.append(
+            {
+                "payment_forbidden": "check_access",
+                "history_forbidden": "check_access",
+                "conflicting_history": "verify_history",
+            }.get(facts.problem, "retry_check")
+        )
     elif facts.result == "payment_unsuccessful":
         evidence["payment"] = {"status": facts.payment.status}
         available["payment_status"] = "payment"
