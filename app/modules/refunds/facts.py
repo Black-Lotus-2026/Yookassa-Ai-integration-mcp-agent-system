@@ -21,7 +21,15 @@ class RefundFacts(BaseModel):
     refunds_received_at: datetime | None = None
     result: Literal["confirmed", "unverified", "payment_unsuccessful"] = "unverified"
     problem: (
-        Literal["payment_unavailable", "history_unavailable", "history_forbidden", "conflicting_history"] | None
+        Literal[
+            "payment_unavailable",
+            "payment_forbidden",
+            "history_unavailable",
+            "history_forbidden",
+            "conflicting_history",
+            "check_interrupted",
+        ]
+        | None
     ) = None
     returned_minor: int | None = None
     pending_minor: int | None = None

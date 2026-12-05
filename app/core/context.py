@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import ClassVar
 
 from sqlalchemy import select
 
@@ -55,6 +56,15 @@ class Actor:
     def require(self, *roles):
         if self.role not in roles:
             raise OperationError(403, "У вашей роли нет прав на это действие.")
+
+
+@dataclass(frozen=True)
+class SystemActor:
+    """Identify a background operation within one integration."""
+
+    scope: Scope
+    request_id: str
+    user_id: ClassVar[None] = None
 
 
 def require_demo(source):

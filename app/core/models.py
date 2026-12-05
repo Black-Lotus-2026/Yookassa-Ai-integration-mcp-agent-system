@@ -179,6 +179,10 @@ class RefundCase(Base):
     facts: Mapped[dict | None] = mapped_column(JSON)
     investigation_state: Mapped[str] = mapped_column(String(24), default="unverified")
     investigated_at: Mapped[datetime | None] = mapped_column(UTCDateTime())
+    next_check_at: Mapped[datetime | None] = mapped_column(UTCDateTime(), index=True)
+    check_lease_until: Mapped[datetime | None] = mapped_column(UTCDateTime(), index=True)
+    automatic_checks: Mapped[int] = mapped_column(default=0, server_default="0")
+    checking_payment_revision: Mapped[int | None]
     explanation: Mapped[dict | None] = mapped_column(JSON)
     explanation_state: Mapped[str | None] = mapped_column(String(24))
     revision: Mapped[int] = mapped_column(default=0)

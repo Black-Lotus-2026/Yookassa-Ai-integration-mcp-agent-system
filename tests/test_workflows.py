@@ -244,11 +244,13 @@ def test_test_shop_scope_history_failure_and_historical_status(database_url):
             ("unknown_status", "conflicting_history"),
         ):
             reader.result = mode
-            result = user.post(f"{API}/refund-cases/{case['id']}/investigate").json()["facts"]
+            checked = user.post(f"{API}/refund-cases/{case['id']}/investigate").json()
+            result = checked["facts"]
             assert (
                 result["result"] == "unverified" and result["remaining_minor"] is None and result["problem"] == problem
             )
             assert result["payment_received_at"] and result["refunds_received_at"] is None
+            assert bool(checked["next_check_at"]) == (mode == "partial")
         historical = user.get(f"{API}/payments/{payment['id']}").json()
         reader.result = "offline"
         failed = user.post(f"{API}/payments/refresh", json=lookup).json()

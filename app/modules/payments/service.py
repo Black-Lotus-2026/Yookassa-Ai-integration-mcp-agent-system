@@ -5,6 +5,12 @@ from app.integrations.yookassa.contracts import PaymentStatus, SourceError, Sour
 from app.modules.audit.service import record
 
 
+def mark_checking(payment, attempted_at):
+    payment.revision += 1
+    payment.check_state = "checking"
+    payment.attempted_at = attempted_at
+
+
 def begin_check(sessions, scope, external_id):
     with sessions.begin() as db:
         scope.lock_integration(db)
@@ -19,9 +25,7 @@ def begin_check(sessions, scope, external_id):
                 revision=0,
             )
             db.add(payment)
-        payment.revision += 1
-        payment.check_state = "checking"
-        payment.attempted_at = utcnow()
+        mark_checking(payment, utcnow())
         db.flush()
         return payment.id, payment.revision
 
@@ -33,23 +37,32 @@ async def read_payment(reader, external_id):
     return snapshot
 
 
+def apply_check_result(db, actor, payment, revision, snapshot, received_at):
+    if payment.revision != revision:
+        return
+    payment.check_state = "unverified"
+    if snapshot is not None:
+        payment.amount_minor = snapshot.amount_minor
+        payment.currency = snapshot.currency
+        payment.provider_status = snapshot.status
+        payment.provider_created_at = snapshot.created_at
+        payment.verified_at = received_at
+        payment.check_state = "confirmed"
+    record(
+        db,
+        actor.scope,
+        actor.request_id,
+        "payment.checked",
+        payment,
+        actor_id=actor.user_id,
+        result=payment.check_state,
+    )
+
+
 def finish_check(sessions, actor, payment_id, revision, snapshot, received_at):
-    scope = actor.scope
     with sessions.begin() as db:
-        payment = scope.get(db, Payment, payment_id, lock=True)
-        if payment.revision != revision:
-            return payment
-        payment.check_state = "unverified"
-        if snapshot is not None:
-            payment.amount_minor = snapshot.amount_minor
-            payment.currency = snapshot.currency
-            payment.provider_status = snapshot.status
-            payment.provider_created_at = snapshot.created_at
-            payment.verified_at = received_at
-            payment.check_state = "confirmed"
-        record(
-            db, scope, actor.request_id, "payment.checked", payment, actor_id=actor.user_id, result=payment.check_state
-        )
+        payment = actor.scope.get(db, Payment, payment_id, lock=True)
+        apply_check_result(db, actor, payment, revision, snapshot, received_at)
         return payment
 
 
