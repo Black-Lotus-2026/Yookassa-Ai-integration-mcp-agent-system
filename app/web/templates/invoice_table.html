@@ -1,0 +1,15 @@
+{% from "components.html" import invoice_state %}
+{% set displayed = rows if rows is defined else recent_invoices %}
+{% if displayed %}
+<div class="table-wrap" tabindex="0" role="region" aria-label="Список счетов">
+<table>
+  <thead><tr><th scope="col">Счёт</th><th scope="col">Статус</th><th scope="col">Срок оплаты</th><th scope="col" class="number">Сумма</th></tr></thead>
+  <tbody>{% for row in displayed %}
+  <tr>
+    <td><a class="record-link" href="/invoices/{{ row.id }}">{{ row.title }}</a><small>№ {{ '%04d' | format(row.id) }}</small></td>
+    <td>{{ invoice_state(row) }}</td><td class="nowrap">{{ row.due_at | local_time }}</td><td class="number">{{ row.amount_minor | money }}</td>
+  </tr>
+  {% endfor %}</tbody>
+</table>
+</div>
+{% else %}<p class="empty">Счетов пока нет.</p>{% endif %}

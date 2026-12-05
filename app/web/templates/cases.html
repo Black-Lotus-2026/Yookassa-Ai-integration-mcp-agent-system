@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "components.html" import pill %}
+{% block content %}
+<header class="page-head"><h1>Дела о возвратах</h1><a class="button primary" href="/payments">Найти платёж для дела</a></header>
+<section class="panel">
+  {% if rows %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Список дел о возвратах"><table>
+    <thead><tr><th scope="col">Дело</th><th scope="col">Платёж</th><th scope="col">Состояние</th><th scope="col">Проверено</th></tr></thead>
+    <tbody>{% for row, payment_id in rows %}
+    <tr><td><a class="record-link" href="/refund-cases/{{ row.id }}">Дело № {{ '%04d' | format(row.id) }}</a><small class="truncate">{{ row.description }}</small></td>
+      <td><a class="identifier" href="/payments/{{ row.payment_id }}">{{ payment_id }}</a></td>
+      <td>{{ pill('Закрыто' if row.state == 'resolved' else 'Открыто', 'success' if row.state == 'resolved' else 'info') }}</td>
+      <td class="nowrap">{{ row.investigated_at | local_time }}</td></tr>
+    {% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">Дел пока нет. Откройте платёж, чтобы начать расследование.</p>{% endif %}
+</section>
+{% endblock %}

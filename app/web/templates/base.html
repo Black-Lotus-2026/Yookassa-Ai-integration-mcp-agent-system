@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ title }} · Платёжный кабинет</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script defer src="/static/workspace.js"></script>
+</head>
+<body class="{{ 'workspace' if user else 'standalone' }}">
+  {% if user %}
+  <a class="skip" href="#content">К содержанию</a>
+  <aside class="rail">
+    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>Платёжный<br>кабинет</span></a>
+    <div class="organization">{{ user.organization }}</div>
+    <nav aria-label="Разделы кабинета">
+      {% for key, path, label in [
+        ('overview', '/', 'Обзор'), ('invoices', '/invoices', 'Счета'), ('payments', '/payments', 'Платежи'),
+        ('refunds', '/refund-cases', 'Дела о возвратах'), ('tasks', '/tasks', 'Задачи')
+      ] %}
+      <a href="{{ path }}" {% if section == key %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+    </nav>
+    <div class="identity">
+      <div><strong>{{ user.name }}</strong><small>{{ user.role | label }}</small></div>
+      <form method="post" action="/logout">
+        <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+        <button type="submit" class="quiet">Выйти</button>
+      </form>
+    </div>
+  </aside>
+  <div class="workspace-main">
+    <header class="topbar"><span>{{ user.organization }}</span><span class="source"><span class="source-dot"></span>{{ mode | label }}</span></header>
+    <main id="content" class="content">
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+  {% else %}
+  <main class="standalone-content">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Платёжный кабинет</span></div>
+    {% block public_content %}{% endblock %}
+  </main>
+  {% endif %}
+</body>
+</html>

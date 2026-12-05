@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+.venv/
+.idea/
+__pycache__/
+.pytest_cache/
+*.sqlite*
+.DS_Store

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf %}
+{% block content %}
+<a class="back" href="/invoices">← Счета</a>
+<header class="page-head"><h1>Новый счёт</h1></header>
+<section class="panel form-panel">
+  <form method="post" action="/invoices" class="field-stack" data-busy="Сохраняем…">
+    {{ csrf(user) }}
+    <input type="hidden" name="request_key" value="{{ key }}">
+    <label>Назначение<input name="title" maxlength="160" placeholder="Например, поддержка интернет-магазина" required autofocus></label>
+    <div class="form-grid">
+      <label>Сумма, ₽<input name="amount" inputmode="decimal" placeholder="18500,00" maxlength="16" required></label>
+      <label>Срок оплаты, МСК<input type="datetime-local" name="due_at" value="{{ default_due }}" required></label>
+    </div>
+    <div class="actions"><button type="submit" class="button primary">Сохранить черновик</button><a class="button secondary" href="/invoices">Отмена</a></div>
+  </form>
+</section>
+{% endblock %}

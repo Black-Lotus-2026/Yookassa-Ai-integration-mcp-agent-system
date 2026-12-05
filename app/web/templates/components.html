@@ -1,0 +1,41 @@
+{% macro pill(text, tone='neutral') -%}
+  <span class="pill {{ tone }}">{{ text }}</span>
+{%- endmacro %}
+
+{% macro invoice_state(invoice) -%}
+  {% if overdue(invoice) %}{{ pill('Просрочен', 'alert') }}
+  {% else %}{{ pill(invoice.state | label, {'paid': 'success', 'open': 'info', 'expired': 'alert'}.get(invoice.state, 'neutral')) }}{% endif %}
+{%- endmacro %}
+
+{% macro payment_state(status) -%}
+  {{ pill(status | label, {'succeeded': 'success', 'pending': 'info', 'canceled': 'neutral'}.get(status, 'neutral')) }}
+{%- endmacro %}
+
+{% macro check_state(state) -%}
+  {{ pill(state | label, {'confirmed': 'success', 'unverified': 'alert', 'checking': 'info'}.get(state, 'neutral')) }}
+{%- endmacro %}
+
+{% macro csrf(user) -%}
+  <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
+{%- endmacro %}
+
+{% macro action(url, text, user, style='secondary', busy='') -%}
+  <form method="post" action="{{ url }}"{% if busy %} data-busy="{{ busy }}"{% endif %}>
+    {{ csrf(user) }}<button type="submit" class="button {{ style }}">{{ text }}</button>
+  </form>
+{%- endmacro %}
+
+{% macro event_list(events) -%}
+  <section class="panel">
+    <div class="panel-head"><h2>История действий</h2></div>
+    {% if events %}
+    <ol class="timeline">
+      {% for event in events %}
+      <li><div><strong>{{ event.action | label }}</strong>
+        {% if event.action == 'task.closed' %}<small>{{ 'Счёт оплачен' if event.changes.reason == 'paid' else 'Демоссылка истекла' }}</small>{% endif %}
+      </div><time datetime="{{ event.created_at.isoformat() }}">{{ event.created_at | local_time }}</time></li>
+      {% endfor %}
+    </ol>
+    {% else %}<p class="empty">Событий пока нет.</p>{% endif %}
+  </section>
+{%- endmacro %}

@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% from "components.html" import action, csrf, event_list, payment_state, pill %}
+{% set facts = case.facts %}
+{% block content %}
+<a class="back" href="/refund-cases">← Дела о возвратах</a>
+<header class="page-head">
+  <div><div class="heading-line"><h1>{{ title }}</h1>{{ pill('Закрыто' if case.state == 'resolved' else 'Открыто', 'success' if case.state == 'resolved' else 'info') }}</div>
+    <p>Платёж <a class="identifier" href="/payments/{{ payment.id }}">{{ payment.external_id }}</a></p></div>
+  {% if case.state == 'open' %}{{ action('/refund-cases/' ~ case.id ~ '/investigate', 'Обновить факты', user, 'secondary', 'Собираем факты…') }}{% endif %}
+</header>
+{% if case.investigation_state == 'checking' %}<p class="notice" role="status">Проверка выполняется. Обновите страницу через несколько секунд.</p>{% endif %}
+<div class="detail-grid">
+  <section class="panel">
+    <div class="panel-head"><h2>Расчёт возврата</h2>{{ pill(mode | label, 'info') }}</div>
+    {% if facts %}
+    <dl class="facts calculation">
+      <div><dt>Сумма платежа</dt><dd>{{ facts.payment.amount_minor | money if facts.payment else '—' }}</dd></div>
+      <div><dt>Статус платежа</dt><dd>{{ payment_state(facts.payment.status) if facts.payment else '—' }}</dd></div>
+      <div><dt>Успешные возвраты</dt><dd>{{ facts.returned_minor | money }}</dd></div>
+      <div><dt>Зарезервировано</dt><dd>{{ facts.pending_minor | money }}</dd></div>
+      <div class="total"><dt>Расчётный остаток</dt><dd class="amount">{{ facts.remaining_minor | money if facts.result == 'confirmed' else '—' }}</dd></div>
+      <div><dt>Данные платежа получены</dt><dd>{{ facts.payment_received_at | local_time }}</dd></div>
+      <div><dt>История получена</dt><dd>{{ facts.refunds_received_at | local_time }}</dd></div>
+    </dl>
+    {% if facts.result == 'unverified' %}<div class="notice alert inset" role="status"><strong>Остаток не подтверждён</strong><br>{{ facts.problem | label }}</div>
+    {% elif facts.result == 'payment_unsuccessful' %}<p class="notice inset">Остаток рассчитывается для успешного платежа.</p>{% endif %}
+    {% else %}<p class="empty">Данные появятся после проверки.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Пояснение</h2>{% if case.explanation %}{{ pill(case.explanation.source | label, 'info') }}{% endif %}</div>
+    <div class="panel-text">
+      {% if case.explanation %}
+        {% if case.explanation_state == 'stale' %}<p class="notice">Предыдущее пояснение модели устарело. Ниже шаблон по новым данным.</p>{% endif %}
+        {% if case.explanation_state == 'fallback' %}<p class="notice alert">Ответ NeuralDeep недоступен. Показано шаблонное пояснение.</p>{% endif %}
+        {% for paragraph in case.explanation.paragraphs %}<p>{{ paragraph }}</p>{% endfor %}
+        {% for missing in case.explanation.missing_data %}<p class="muted">{{ missing }}</p>{% endfor %}
+        <p><strong>Следующий шаг</strong><br>{{ case.explanation.next_step }}</p>
+      {% else %}<p class="muted">Пояснение появится вместе с результатом проверки.</p>{% endif %}
+      {% if case.state == 'open' and facts and case.investigation_state != 'checking' %}
+        {% if llm_enabled %}{{ action('/refund-cases/' ~ case.id ~ '/explain', 'Запросить пояснение NeuralDeep', user, 'secondary', 'Готовим пояснение…') }}
+        {% else %}<small>NeuralDeep не подключён. Доступно пояснение по шаблону.</small>{% endif %}
+      {% endif %}
+    </div>
+  </section>
+</div>
+<section class="panel">
+  <div class="panel-head"><h2>История возвратов</h2></div>
+  {% if facts and facts.refunds %}
+  <div class="table-wrap refund-history" tabindex="0" role="region" aria-label="История возвратов"><table>
+    <thead><tr><th scope="col">ID возврата</th><th scope="col">Статус</th><th scope="col">Причина отмены</th><th scope="col" class="number">Сумма</th></tr></thead>
+    <tbody>{% for refund in facts.refunds %}<tr>
+      <td class="identifier">{{ refund.external_id }}</td><td>{{ payment_state(refund.status) }}</td>
+      <td>{{ (refund.reason or 'Причина не подтверждена') if refund.status == 'canceled' else '—' }}</td>
+      <td class="number">{{ refund.amount_minor | money }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% elif facts and facts.refunds_received_at %}<p class="empty">По платежу возвратов нет.</p>
+  {% else %}<p class="empty">История возвратов пока недоступна.</p>{% endif %}
+</section>
+<div class="detail-grid">
+  <section class="panel">
+    <div class="panel-head"><h2>Обращение</h2></div><p class="panel-text preserve">{{ case.description }}</p>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Внутреннее решение</h2></div>
+    {% if case.state == 'resolved' %}
+    <div class="panel-text"><p class="preserve">{{ case.resolution }}</p><p class="muted">Зафиксировано {{ case.resolved_at | local_time }}</p></div>
+    {% elif user.role == 'finance' and facts and case.investigation_state != 'checking' %}
+    <form method="post" action="/refund-cases/{{ case.id }}/resolve" class="field-stack panel-form" data-busy="Закрываем…">
+      {{ csrf(user) }}<label>Комментарий к решению<textarea name="comment" rows="3" maxlength="2000" required></textarea></label>
+      <button type="submit" class="button primary">Закрыть дело</button>
+    </form>
+    {% else %}<p class="empty">Финансист фиксирует решение после проверки.</p>{% endif %}
+  </section>
+</div>
+{{ event_list(events) }}
+{% endblock %}

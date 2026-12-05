@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "components.html" import invoice_state, pill %}
+{% block content %}
+<header class="page-head">
+  <div><h1>Обзор</h1><p class="muted">{{ today.strftime('%d.%m.%Y') }} · МСК</p></div>
+  {% if mode == 'demo' %}<a class="button primary" href="/invoices/new">Создать счёт</a>{% else %}<a class="button primary" href="/payments">Найти платёж</a>{% endif %}
+</header>
+<section class="metrics" aria-label="Состояние операций">
+  {% for label, number, url, tone in [
+    ('Открытые счета', invoice_count, '/invoices', ''),
+    ('Просроченные счета', overdue_count, '/invoices', 'attention' if overdue_count else ''),
+    ('Открытые задачи', task_count, '/tasks', ''),
+    ('Открытые дела', case_count, '/refund-cases', '')
+  ] %}
+  <a href="{{ url }}" class="metric {{ tone }}"><span>{{ label }}</span><strong>{{ number }}</strong></a>
+  {% endfor %}
+</section>
+<div class="overview-grid">
+  <section class="panel">
+    <div class="panel-head"><h2>Требуют внимания</h2><a href="/tasks">Все задачи</a></div>
+    {% if tasks %}
+    <ul class="queue">
+      {% for task, invoice_title in tasks %}
+      <li>
+        <div><a class="record-link" href="/invoices/{{ task.invoice_id }}">{{ invoice_title }}</a>
+          <small>Счёт № {{ '%04d' | format(task.invoice_id) }} · Срок {{ task.due_at | local_time }}</small></div>
+        {{ pill('Просрочка оплаты', 'alert') }}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty">Открытых задач нет.</p>{% endif %}
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Открытые дела</h2><a href="/refund-cases">Все дела</a></div>
+    {% if recent_cases %}
+    <ul class="queue">
+      {% for case in recent_cases %}
+      <li><div><a class="record-link" href="/refund-cases/{{ case.id }}">Дело № {{ '%04d' | format(case.id) }}</a>
+        <small class="truncate">{{ case.description }}</small></div></li>
+      {% endfor %}
+    </ul>
+    {% else %}<p class="empty">Открытых дел нет.</p>{% endif %}
+  </section>
+</div>
+<section class="panel">
+  <div class="panel-head"><h2>Последние счета</h2><a href="/invoices">Все счета</a></div>
+  {% include "invoice_table.html" with context %}
+</section>
+{% endblock %}

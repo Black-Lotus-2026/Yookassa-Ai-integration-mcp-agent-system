@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% macro message(target) %}
+<h1>{{ title }}</h1><p class="notice alert" role="alert">{{ error }}</p>
+<a class="button secondary" href="{{ target }}">Вернуться в кабинет</a>
+{% endmacro %}
+{% block content %}{{ message('/') }}{% endblock %}
+{% block public_content %}{{ message('/login') }}{% endblock %}

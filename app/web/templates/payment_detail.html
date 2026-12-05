@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf, payment_state, check_state %}
+{% block content %}
+<a class="back" href="/payments">← Платежи</a>
+<header class="page-head"><div><h1>Карточка платежа</h1><p class="identifier">{{ payment.external_id }}</p></div>
+  <form method="post" action="/payments/refresh" data-busy="Проверяем…">
+    {{ csrf(user) }}<input type="hidden" name="external_id" value="{{ payment.external_id }}">
+    <button type="submit" class="button secondary">Обновить статус</button>
+  </form>
+</header>
+{% if payment.check_state == 'unverified' %}
+<p class="notice alert" role="status">Источник не подтвердил данные. {{ 'Показан последний известный статус.' if payment.verified_at else 'Проверьте точный ID и повторите запрос.' }}</p>
+{% endif %}
+<div class="detail-grid">
+  <section class="panel">
+    <div class="panel-head"><h2>Данные операции</h2></div>
+    <dl class="facts">
+      <div><dt>Сумма</dt><dd class="amount">{{ payment.amount_minor | money }}</dd></div>
+      <div><dt>{{ 'Последний известный статус' if payment.check_state != 'confirmed' else 'Статус операции' }}</dt><dd>{{ payment_state(payment.provider_status) }}</dd></div>
+      <div><dt>Результат проверки</dt><dd>{{ check_state(payment.check_state) }}</dd></div>
+      <div><dt>Источник</dt><dd>{{ mode | label }}</dd></div>
+      <div><dt>Данные получены</dt><dd>{{ payment.verified_at | local_time }}</dd></div>
+      <div><dt>Последний запрос</dt><dd>{{ payment.attempted_at | local_time }}</dd></div>
+      {% if payment.invoice_id %}<div><dt>Счёт</dt><dd><a href="/invoices/{{ payment.invoice_id }}">№ {{ '%04d' | format(payment.invoice_id) }}</a></dd></div>{% endif %}
+    </dl>
+  </section>
+  <section class="panel">
+    <div class="panel-head"><h2>Новое дело о возврате</h2></div>
+    <form method="post" action="/refund-cases" class="field-stack panel-form" data-busy="Собираем факты…">
+      {{ csrf(user) }}<input type="hidden" name="payment_id" value="{{ payment.id }}"><input type="hidden" name="request_key" value="{{ key }}">
+      <label>Суть обращения<textarea name="description" rows="4" maxlength="2000" required placeholder="Что нужно проверить по платежу?"></textarea></label>
+      <button type="submit" class="button primary">Открыть дело</button>
+    </form>
+    {% if cases %}<ul class="related-list">
+      {% for case in cases %}<li><a href="/refund-cases/{{ case.id }}">Дело № {{ '%04d' | format(case.id) }}</a><span>{{ 'Закрыто' if case.state == 'resolved' else 'Открыто' }}</span></li>{% endfor %}
+    </ul>{% endif %}
+  </section>
+</div>
+{% endblock %}

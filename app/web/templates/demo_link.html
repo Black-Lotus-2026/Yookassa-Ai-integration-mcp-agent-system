@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% from "components.html" import invoice_state %}
+{% block public_content %}
+<div class="heading-line"><h1>Счёт № {{ '%04d' | format(invoice.id) }}</h1>{{ invoice_state(invoice) }}</div>
+<p class="muted">Демоссылка · Действует до {{ invoice.link_expires_at | local_time }}</p>
+<dl class="public-amount"><dt>К оплате по счёту</dt><dd class="amount">{{ invoice.amount_minor | money }}</dd></dl>
+<p>Оплату по этой ссылке менеджер проводит в деморежиме кабинета.</p>
+{% endblock %}

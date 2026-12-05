@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block public_content %}
+<h1>Вход в кабинет</h1>
+<p class="muted">{{ mode | label }}</p>
+{% if error %}<p class="notice alert" role="alert">{{ error }}</p>{% endif %}
+<form method="post" action="/login" class="field-stack" data-busy="Входим…">
+  <input type="hidden" name="csrf_token" value="{{ login_csrf }}">
+  <label>Организация<select name="organization"><option value="studio">Студия Маяк</option><option value="partner">Бюро Север</option></select></label>
+  <label>Логин<input name="username" autocomplete="username" required maxlength="80"></label>
+  <label>Пароль<input name="password" type="password" autocomplete="current-password" maxlength="256" required></label>
+  <button type="submit" class="button primary">Войти</button>
+</form>
+{% if mode == 'demo' %}
+<details class="demo-help">
+  <summary>Учётные записи демо</summary>
+  <p>Студия Маяк · <code>operator</code>, <code>manager</code>, <code>finance</code><br>Бюро Север · <code>partner</code></p>
+  <p>Пароль при стандартной настройке · <code>demo-operations</code></p>
+</details>
+{% endif %}
+{% endblock %}

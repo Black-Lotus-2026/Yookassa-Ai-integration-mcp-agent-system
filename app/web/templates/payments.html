@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% from "components.html" import csrf, payment_state, check_state %}
+{% block content %}
+<header class="page-head"><div><h1>Платежи</h1><p class="muted">Проверка операций по точному ID</p></div></header>
+<section class="panel search-panel">
+  <form method="post" action="/payments/refresh" data-busy="Проверяем…">
+    {{ csrf(user) }}
+    <div class="search-form"><label>ID платежа<input name="external_id" value="{{ entered_id | default('') }}" maxlength="128" required placeholder="{{ 'demo-refund-50000' if mode == 'demo' else 'ID из личного кабинета ЮKassa' }}"></label>
+    <button class="button primary" type="submit">Найти и проверить</button></div>
+  </form>
+  {% if error %}<p class="notice alert" role="alert">{{ error }}</p>{% endif %}
+</section>
+<section class="panel">
+  <div class="panel-head"><h2>Карточки платежей</h2></div>
+  {% if rows %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Список платежей"><table>
+    <thead><tr><th scope="col">ID платежа</th><th scope="col">Статус</th><th scope="col">Проверка</th><th scope="col">Данные получены</th><th scope="col" class="number">Сумма</th></tr></thead>
+    <tbody>{% for row in rows %}
+    <tr><td><a class="record-link identifier" href="/payments/{{ row.id }}">{{ row.external_id }}</a><small>{{ mode | label }}</small></td>
+      <td>{{ payment_state(row.provider_status) }}</td><td>{{ check_state(row.check_state) }}</td>
+      <td class="nowrap">{{ row.verified_at | local_time }}</td><td class="number">{{ row.amount_minor | money }}</td>
+    </tr>{% endfor %}</tbody>
+  </table></div>
+  {% else %}<p class="empty">Найдите платёж по ID, чтобы увидеть его здесь.</p>{% endif %}
+</section>
+{% endblock %}

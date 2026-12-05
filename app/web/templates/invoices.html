@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block content %}
+<header class="page-head"><h1>Счета</h1>
+  {% if mode == 'demo' %}<a class="button primary" href="/invoices/new">Создать счёт</a>{% endif %}
+</header>
+{% if mode != 'demo' %}<p class="notice">Выставление счетов доступно в деморежиме.</p>{% endif %}
+<section class="panel">{% include "invoice_table.html" %}</section>
+{% endblock %}
