@@ -3,42 +3,228 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{{ title }} · Платёжный кабинет</title>
+  <title>{{ title }} · Payment Operations Platform для ЮKassa</title>
   <link rel="stylesheet" href="/static/style.css">
   <script defer src="/static/workspace.js"></script>
 </head>
 <body class="{{ 'workspace' if user else 'standalone' }}">
   {% if user %}
   <a class="skip" href="#content">К содержанию</a>
-  <aside class="rail">
-    <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span><span>Платёжный<br>кабинет</span></a>
-    <div class="organization">{{ user.organization }}</div>
-    <nav aria-label="Разделы кабинета">
-      {% for key, path, label in [
-        ('overview', '/', 'Обзор'), ('invoices', '/invoices', 'Счета'), ('payments', '/payments', 'Платежи'),
-        ('refunds', '/refund-cases', 'Дела о возвратах'), ('tasks', '/tasks', 'Задачи')
-      ] %}
-      <a href="{{ path }}" {% if section == key %}aria-current="page"{% endif %}>{{ label }}</a>
-      {% endfor %}
+
+  <header class="mobile-bar">
+    <button type="button" class="icon-button mobile-menu-btn" data-drawer-open aria-label="Открыть меню" aria-controls="sidebar" aria-expanded="false">
+      <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h14M3 10h14M3 14.5h14"/></svg>
+    </button>
+    <a class="brand" href="/">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24"><path d="M7 6v12M12.5 6a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
+      </span>
+      <span class="brand-text">Payment Operations Platform <span class="brand-sub">для ЮKassa</span></span>
+    </a>
+    <span class="mode-chip {{ 'warm' if mode != 'demo' else '' }}">{{ 'Демо' if mode == 'demo' else 'Тест MCP' }}</span>
+  </header>
+
+  <div class="drawer-backdrop" data-drawer-backdrop hidden></div>
+
+  <aside id="sidebar" class="rail" aria-label="Боковая панель навигации">
+    <div class="rail-header">
+      <a class="brand" href="/">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 6v12M12.5 6a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>Payment Operations Platform</strong>
+          <small>для ЮKassa</small>
+        </span>
+      </a>
+      <button type="button" class="rail-collapse" data-rail-toggle aria-label="Свернуть боковую панель" title="Свернуть панель">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 5 7.5 10l5 5"/></svg>
+      </button>
+      <button type="button" class="rail-close" data-drawer-close aria-label="Закрыть меню">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+
+    <div class="switchers">
+      <div class="switcher-wrap">
+        <button type="button" class="switcher-card" data-popover-toggle="org-popover" aria-expanded="false">
+          <span class="switcher-avatar avatar-org" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 20 20"><path d="M4 17V5.5A1.5 1.5 0 0 1 5.5 4h5A1.5 1.5 0 0 1 12 5.5V17M12 9h2.5A1.5 1.5 0 0 1 16 10.5V17M2.5 17h15M7 7.5h2M7 10.5h2M7 13.5h2"/></svg>
+          </span>
+          <span class="switcher-meta">
+            <span class="switcher-title">{{ user.organization }}</span>
+            <span class="switcher-sub number">Организация · ID {{ '%04d' | format(user.scope.organization_id) }}</span>
+          </span>
+          <svg class="ico switcher-arrows" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7.5 10 4.5l3 3M7 12.5l3 3 3-3"/></svg>
+        </button>
+        <div id="org-popover" class="switcher-popover" hidden>
+          <div class="popover-head">
+            <strong>Текущая организация</strong>
+            <span class="pill neutral number">ID {{ '%04d' | format(user.scope.organization_id) }}</span>
+          </div>
+          <p class="small">Данные кабинета изолированы серверной сессией для «{{ user.organization }}».</p>
+          <a class="popover-link" href="/login">Сменить организацию или пользователя →</a>
+        </div>
+      </div>
+
+      <div class="switcher-wrap">
+        <button type="button" class="switcher-card" data-popover-toggle="shop-popover" aria-expanded="false">
+          <span class="switcher-avatar avatar-shop" aria-hidden="true">
+            <svg class="ico" viewBox="0 0 20 20"><path d="M3.5 8.5 5 4.5h10l1.5 4M4 8.5v7.5A1.5 1.5 0 0 0 5.5 17.5h9a1.5 1.5 0 0 0 1.5-1.5V8.5M3.5 8.5a2 2 0 0 0 4 0m0 0a2 2 0 0 0 5 0m0 0a2 2 0 0 0 4 0"/></svg>
+          </span>
+          <span class="switcher-meta">
+            <span class="switcher-title">{{ 'Демомагазин' if mode == 'demo' else 'Тестовый магазин' }}</span>
+            <span class="switcher-sub number">Подключение #{{ '%04d' | format(user.scope.integration_id) }} · {{ 'Демо' if mode == 'demo' else 'MCP' }}</span>
+          </span>
+          <svg class="ico switcher-arrows" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7.5 10 4.5l3 3M7 12.5l3 3 3-3"/></svg>
+        </button>
+        <div id="shop-popover" class="switcher-popover" hidden>
+          <div class="popover-head">
+            <strong>{{ mode | label }}</strong>
+            <span class="pill {{ 'info' if mode == 'demo' else 'alert' }}">{{ 'Активно' if mode == 'demo' else 'Только чтение' }}</span>
+          </div>
+          <p class="small">
+            {% if mode == 'demo' %}Локальный деморежим: доступны счета, симуляция оплаты и проверка демоплатежей.
+            {% else %}Подключён тестовый магазин ЮKassa через MCP (чтение платежей и истории возвратов).{% endif %}
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <nav class="nav-tree" aria-label="Разделы кабинета">
+      <div class="nav-group" data-nav-group>
+        <button type="button" class="nav-group-toggle" data-group-toggle aria-expanded="true">
+          <span>Операции</span>
+          <svg class="ico chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 12 10 7.5l4.5 4.5"/></svg>
+        </button>
+        <div class="nav-group-items">
+          <a href="/" class="nav-item" {% if section == 'overview' %}aria-current="page"{% endif %}>
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="3" width="6" height="6" rx="1.5"/><rect x="11" y="3" width="6" height="6" rx="1.5"/><rect x="3" y="11" width="6" height="6" rx="1.5"/><rect x="11" y="11" width="6" height="6" rx="1.5"/></svg>
+            <span class="nav-label">Обзор</span>
+          </a>
+          <a href="/invoices" class="nav-item" {% if section == 'invoices' %}aria-current="page"{% endif %}>
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3h5.5L15 6.5V16a1.5 1.5 0 0 1-1.5 1.5h-7.5A1.5 1.5 0 0 1 4.5 16V4.5A1.5 1.5 0 0 1 6 3Z"/><path d="M11 3v4h4M7.5 10.5h5M7.5 13.5h3.5"/></svg>
+            <span class="nav-label">Счета</span>
+          </a>
+          <a href="/payments" class="nav-item" {% if section == 'payments' %}aria-current="page"{% endif %}>
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M2.5 8.5h15M6 12.5h3"/></svg>
+            <span class="nav-label">Платежи</span>
+          </a>
+          <a href="/refund-cases" class="nav-item" {% if section == 'refunds' %}aria-current="page"{% endif %}>
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 8.5A6 6 0 1 1 5.8 14M4.5 4.5v4h4"/><path d="M10 7.5v3l2 1.5"/></svg>
+            <span class="nav-label">Дела о возвратах</span>
+          </a>
+          <a href="/tasks" class="nav-item" {% if section == 'tasks' %}aria-current="page"{% endif %}>
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><rect x="3.5" y="3.5" width="13" height="13" rx="2.5"/><path d="m7 10 2.2 2.2L13.5 8"/></svg>
+            <span class="nav-label">Задачи</span>
+          </a>
+        </div>
+      </div>
+
+      <div class="nav-group" data-nav-group>
+        <button type="button" class="nav-group-toggle" data-group-toggle aria-expanded="true">
+          <span>Инструменты</span>
+          <svg class="ico chevron" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 12 10 7.5l4.5 4.5"/></svg>
+        </button>
+        <div class="nav-group-items">
+          {% if mode == 'demo' %}
+          <a href="/invoices/new" class="nav-item">
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="M10 7v6M7 10h6"/></svg>
+            <span class="nav-label">Новый счёт</span>
+          </a>
+          {% endif %}
+          <a href="/payments#lookup" class="nav-item">
+            <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.3 3.3"/></svg>
+            <span class="nav-label">Поиск по ID</span>
+          </a>
+        </div>
+      </div>
     </nav>
+
     <div class="identity">
-      <div><strong>{{ user.name }}</strong><small>{{ user.role | label }}</small></div>
+      <div class="identity-user">
+        <span class="user-avatar" aria-hidden="true">
+          <svg class="ico" viewBox="0 0 20 20"><circle cx="10" cy="7" r="3"/><path d="M4.5 16.5a5.5 5.5 0 0 1 11 0"/></svg>
+        </span>
+        <div class="identity-meta">
+          <strong>{{ user.name }}</strong>
+          <small>{{ user.role | label }}</small>
+        </div>
+      </div>
       <form method="post" action="/logout">
         <input type="hidden" name="csrf_token" value="{{ user.csrf_token }}">
-        <button type="submit" class="quiet">Выйти</button>
+        <button type="submit" class="logout-btn" title="Выйти из кабинета" aria-label="Выйти">
+          <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 4H5a1.5 1.5 0 0 0-1.5 1.5v9A1.5 1.5 0 0 0 5 16h3M12 13.5 15.5 10 12 6.5M15.5 10H8"/></svg>
+          <span class="logout-label">Выйти</span>
+        </button>
       </form>
     </div>
   </aside>
+
   <div class="workspace-main">
-    <header class="topbar"><span>{{ user.organization }}</span><span class="source"><span class="source-dot"></span>{{ mode | label }}</span></header>
     <main id="content" class="content">
-      {% block content %}{% endblock %}
+      <div class="workspace-shell">
+        {% block content %}{% endblock %}
+      </div>
+      <footer class="workspace-footer">
+        <div class="footer-meta">
+          <span><strong>Payment Operations Platform</strong> для ЮKassa · {{ user.organization }}</span>
+          <span class="footer-dot" aria-hidden="true">·</span>
+          <span class="source-inline"><span class="source-dot {{ 'warm' if mode != 'demo' else '' }}"></span>{{ mode | label }}</span>
+        </div>
+        <nav class="footer-links" aria-label="Полезные ссылки">
+          <a href="/">Обзор</a>
+          <a href="/invoices">Счета</a>
+          <a href="/payments">Платежи</a>
+          <a href="/refund-cases">Дела о возвратах</a>
+          <a href="/tasks">Задачи</a>
+        </nav>
+      </footer>
     </main>
   </div>
+
+  <div class="support-widget">
+    <div id="support-popover" class="support-popover" role="dialog" aria-label="Справка по кабинету" hidden>
+      <div class="support-head">
+        <strong>Справка оператора</strong>
+        <button type="button" class="icon-close" data-support-close aria-label="Закрыть справку">
+          <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+        </button>
+      </div>
+      <div class="support-body">
+        <div class="support-item">
+          <strong>Режим: {{ mode | label }}</strong>
+          <p class="small">{% if mode == 'demo' %}Счета создаются и оплачиваются локально; тестовые ID платежей доступны для проверки возвратов.{% else %}Чтение операций и истории возвратов выполняется через MCP ЮKassa.{% endif %}</p>
+        </div>
+        <div class="support-item">
+          <strong>Быстрые переходы</strong>
+          <div class="support-links">
+            <a href="/payments#lookup">Проверить платёж по ID →</a>
+            {% if mode == 'demo' %}<a href="/invoices/new">Выставить новый счёт →</a>{% endif %}
+            <a href="/refund-cases">Открыть дела о возвратах →</a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <button type="button" class="fab-support" data-support-toggle aria-label="Открыть справку и поддержку" aria-expanded="false" aria-controls="support-popover">
+      <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v8A2.5 2.5 0 0 1 17.5 17H9l-4.5 3.5V17H6.5A2.5 2.5 0 0 1 4 14.5v-8Z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/></svg>
+    </button>
+  </div>
+
   {% else %}
-  <main class="standalone-content">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span>Платёжный кабинет</span></div>
-    {% block public_content %}{% endblock %}
+  <main class="standalone-wrap">
+    <div class="standalone-card">
+      <div class="brand standalone-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M7 6v12M12.5 6a5.5 5.5 0 1 0 0 11 5.5 5.5 0 0 0 0-11Z"/></svg>
+        </span>
+        <span class="brand-text">
+          <strong>Payment Operations Platform</strong>
+          <small>для ЮKassa</small>
+        </span>
+      </div>
+      {% block public_content %}{% endblock %}
+    </div>
   </main>
   {% endif %}
 </body>

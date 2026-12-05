@@ -1,19 +1,102 @@
 {% extends "base.html" %}
-{% from "components.html" import pill %}
+{% from "components.html" import empty_state, pill %}
 {% block content %}
-<header class="page-head"><div><h1>Задачи</h1><p class="muted">Контроль сроков оплаты счетов</p></div></header>
-<section class="panel">
+<header class="page-head">
+  <div>
+    <h1>Задачи</h1>
+    <p class="page-subtitle">Автоматический контроль сроков оплаты выставленных счетов</p>
+  </div>
+</header>
+
+{% if rows %}
+<section class="panel filter-panel">
+  <form class="filter-bar" data-filter-form="tasks" onsubmit="return false;">
+    <div class="filter-grid filter-grid-cases">
+      <div class="field-box">
+        <span class="field-caption">Поиск</span>
+        <div class="input-with-icon left">
+          <svg class="ico field-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.3 3.3"/></svg>
+          <input type="search" name="q" placeholder="Номер задачи или счёта" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="field-box">
+        <span class="field-caption">Статус</span>
+        <div class="select-wrap">
+          <select name="status" aria-label="Статус задачи">
+            <option value="">Все статусы</option>
+            <option value="Открыта">Открыта</option>
+            <option value="Закрыта">Закрыта</option>
+          </select>
+          <svg class="ico select-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7.5 10 4.5l3 3M7 12.5l3 3 3-3"/></svg>
+        </div>
+      </div>
+
+      <div class="field-box">
+        <span class="field-caption">Срок оплаты</span>
+        <div class="input-with-icon right">
+          <input type="date" name="date_on" class="number" aria-label="Дата срока оплаты">
+          <svg class="ico field-ico-right" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M6.5 2.5v3M13.5 2.5v3M3 8.5h14"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="button primary" data-filter-apply>Найти</button>
+      <button type="button" class="button secondary" data-filter-reset>Сбросить</button>
+      <button type="button" class="icon-button" data-export-csv="tasks" title="Экспорт в CSV" aria-label="Экспорт в CSV">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v9M6.5 9.5 10 13l3.5-3.5M4 15.5h12"/></svg>
+      </button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<section class="panel" data-filter-container="tasks">
   {% if rows %}
-  <div class="table-wrap" tabindex="0" role="region" aria-label="Список задач"><table>
-    <thead><tr><th scope="col">Задача</th><th scope="col">Счёт</th><th scope="col">Статус</th><th scope="col">Срок оплаты</th><th scope="col">Закрытие</th></tr></thead>
-    <tbody>{% for task in rows %}
-      <tr id="task-{{ task.id }}"><td><strong>Просрочка оплаты</strong><small>№ {{ '%04d' | format(task.id) }}</small></td>
-        <td><a href="/invoices/{{ task.invoice_id }}">№ {{ '%04d' | format(task.invoice_id) }}</a></td>
-        <td>{{ pill('Открыта' if task.state == 'open' else 'Закрыта', 'alert' if task.state == 'open' else 'success') }}</td>
-        <td class="nowrap">{{ task.due_at | local_time }}</td>
-        <td>{% if task.closed_at %}{{ 'Счёт оплачен' if task.close_reason == 'paid' else 'Демоссылка истекла' }}<small>{{ task.closed_at | local_time }}</small>{% else %}—{% endif %}</td></tr>
-    {% endfor %}</tbody>
-  </table></div>
-  {% else %}<p class="empty">Задач пока нет.</p>{% endif %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Список задач">
+    <table data-filter-table="tasks">
+      <thead>
+        <tr>
+          <th scope="col">Задача</th>
+          <th scope="col">Счёт</th>
+          <th scope="col">Статус</th>
+          <th scope="col">Срок оплаты</th>
+          <th scope="col">Закрытие</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for task in rows %}
+        {% set status_label = 'Открыта' if task.state == 'open' else 'Закрыта' %}
+        <tr
+          id="task-{{ task.id }}"
+          data-search="Просрочка оплаты {{ '%04d' | format(task.id) }} {{ task.id }} {{ '%04d' | format(task.invoice_id) }} {{ task.invoice_id }}"
+          data-status="{{ status_label }}"
+          data-date="{{ task.due_at.strftime('%Y-%m-%d') }}"
+        >
+          <td>
+            <strong>Просрочка оплаты</strong>
+            <small class="number">№ {{ '%04d' | format(task.id) }}</small>
+          </td>
+          <td><a class="record-link number" href="/invoices/{{ task.invoice_id }}">№ {{ '%04d' | format(task.invoice_id) }}</a></td>
+          <td>{{ pill(status_label, 'alert' if task.state == 'open' else 'success') }}</td>
+          <td class="nowrap number">{{ task.due_at | local_time }}</td>
+          <td class="number">
+            {% if task.closed_at %}
+              {{ 'Счёт оплачен' if task.close_reason == 'paid' else 'Демоссылка истекла' }}
+              <small>{{ task.closed_at | local_time }}</small>
+            {% else %}
+              <span class="muted">—</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ empty_state('Ничего не найдено', 'Нет задач, удовлетворяющих выбранным условиям фильтрации.', hidden=True) }}
+  {% else %}
+  {{ empty_state('Задач пока нет', 'Задачи создаются автоматически, если выставленный счёт не оплачен к сроку.') }}
+  {% endif %}
 </section>
 {% endblock %}

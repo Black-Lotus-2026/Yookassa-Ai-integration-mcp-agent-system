@@ -1,18 +1,95 @@
 {% extends "base.html" %}
-{% from "components.html" import pill %}
+{% from "components.html" import empty_state, pill %}
 {% block content %}
-<header class="page-head"><h1>Дела о возвратах</h1><a class="button primary" href="/payments">Найти платёж для дела</a></header>
-<section class="panel">
+<header class="page-head">
+  <div>
+    <h1>Дела о возвратах</h1>
+    <p class="page-subtitle">Сбор фактов, расчёт остатка к возврату и фиксация решений финансиста</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="button primary" href="/payments">Найти платёж для дела</a>
+  </div>
+</header>
+
+{% if rows %}
+<section class="panel filter-panel">
+  <form class="filter-bar" data-filter-form="cases" onsubmit="return false;">
+    <div class="filter-grid filter-grid-cases">
+      <div class="field-box">
+        <span class="field-caption">Поиск</span>
+        <div class="input-with-icon left">
+          <svg class="ico field-ico" viewBox="0 0 20 20" aria-hidden="true"><circle cx="9" cy="9" r="5.5"/><path d="m13.2 13.2 3.3 3.3"/></svg>
+          <input type="search" name="q" placeholder="Номер дела, ID платежа или текст" autocomplete="off">
+        </div>
+      </div>
+
+      <div class="field-box">
+        <span class="field-caption">Состояние</span>
+        <div class="select-wrap">
+          <select name="status" aria-label="Состояние дела">
+            <option value="">Все состояния</option>
+            <option value="Открыто">Открыто</option>
+            <option value="Закрыто">Закрыто</option>
+          </select>
+          <svg class="ico select-ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 7.5 10 4.5l3 3M7 12.5l3 3 3-3"/></svg>
+        </div>
+      </div>
+
+      <div class="field-box">
+        <span class="field-caption">Дата проверки</span>
+        <div class="input-with-icon right">
+          <input type="date" name="date_on" class="number" aria-label="Дата проверки дела">
+          <svg class="ico field-ico-right" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4.5" width="14" height="12.5" rx="2"/><path d="M6.5 2.5v3M13.5 2.5v3M3 8.5h14"/></svg>
+        </div>
+      </div>
+    </div>
+
+    <div class="filter-actions">
+      <button type="submit" class="button primary" data-filter-apply>Найти</button>
+      <button type="button" class="button secondary" data-filter-reset>Сбросить</button>
+      <button type="button" class="icon-button" data-export-csv="cases" title="Экспорт в CSV" aria-label="Экспорт в CSV">
+        <svg class="ico" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v9M6.5 9.5 10 13l3.5-3.5M4 15.5h12"/></svg>
+      </button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<section class="panel" data-filter-container="cases">
   {% if rows %}
-  <div class="table-wrap" tabindex="0" role="region" aria-label="Список дел о возвратах"><table>
-    <thead><tr><th scope="col">Дело</th><th scope="col">Платёж</th><th scope="col">Состояние</th><th scope="col">Проверено</th></tr></thead>
-    <tbody>{% for row, payment_id in rows %}
-    <tr><td><a class="record-link" href="/refund-cases/{{ row.id }}">Дело № {{ '%04d' | format(row.id) }}</a><small class="truncate">{{ row.description }}</small></td>
-      <td><a class="identifier" href="/payments/{{ row.payment_id }}">{{ payment_id }}</a></td>
-      <td>{{ pill('Закрыто' if row.state == 'resolved' else 'Открыто', 'success' if row.state == 'resolved' else 'info') }}</td>
-      <td class="nowrap">{{ row.investigated_at | local_time }}</td></tr>
-    {% endfor %}</tbody>
-  </table></div>
-  {% else %}<p class="empty">Дел пока нет. Откройте платёж, чтобы начать расследование.</p>{% endif %}
+  <div class="table-wrap" tabindex="0" role="region" aria-label="Список дел о возвратах">
+    <table data-filter-table="cases">
+      <thead>
+        <tr>
+          <th scope="col">Дело</th>
+          <th scope="col">Платёж</th>
+          <th scope="col">Состояние</th>
+          <th scope="col">Проверено</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row, payment_id in rows %}
+        {% set status_label = 'Закрыто' if row.state == 'resolved' else 'Открыто' %}
+        <tr
+          data-search="{{ '%04d' | format(row.id) }} {{ row.id }} {{ payment_id }} {{ row.description }}"
+          data-status="{{ status_label }}"
+          data-date="{{ row.investigated_at.strftime('%Y-%m-%d') if row.investigated_at else '' }}"
+        >
+          <td>
+            <a class="record-link number" href="/refund-cases/{{ row.id }}">Дело № {{ '%04d' | format(row.id) }}</a>
+            <small class="truncate">{{ row.description }}</small>
+          </td>
+          <td><a class="identifier" href="/payments/{{ row.payment_id }}">{{ payment_id }}</a></td>
+          <td>{{ pill(status_label, 'success' if row.state == 'resolved' else 'info') }}</td>
+          <td class="nowrap number">{{ row.investigated_at | local_time }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {{ empty_state('Ничего не найдено', 'Нет дел о возвратах по выбранным параметрам. Попробуйте изменить или сбросить фильтр.', hidden=True) }}
+  {% else %}
+  {{ empty_state('Дел пока нет', 'Откройте карточку платежа, чтобы инициировать расследование возврата.') }}
+  {% endif %}
 </section>
 {% endblock %}

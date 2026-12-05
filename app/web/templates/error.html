@@ -1,7 +1,11 @@
 {% extends "base.html" %}
+{% from "components.html" import banner %}
 {% macro message(target) %}
-<h1>{{ title }}</h1><p class="notice alert" role="alert">{{ error }}</p>
-<a class="button secondary" href="{{ target }}">Вернуться в кабинет</a>
+<div class="error-box">
+  <h1>{{ title }}</h1>
+  {{ banner('Ошибка при выполнении запроса', error, 'warm', role='alert') }}
+  <a class="button secondary" href="{{ target }}">Вернуться в кабинет</a>
+</div>
 {% endmacro %}
 {% block content %}{{ message('/') }}{% endblock %}
 {% block public_content %}{{ message('/login') }}{% endblock %}
