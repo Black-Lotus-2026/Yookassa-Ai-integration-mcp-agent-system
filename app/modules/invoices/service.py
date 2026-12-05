@@ -24,8 +24,12 @@ def create_draft(sessions, actor, data, request_key=None):
                     raise OperationError(409, "Ключ запроса уже использован для другого счёта.")
                 return existing
         invoice = Invoice(
-            organization_id=scope.organization_id, integration_id=scope.integration_id,
-            request_key=request_key, title=data.title, amount_minor=amount, due_at=data.due_at,
+            organization_id=scope.organization_id,
+            integration_id=scope.integration_id,
+            request_key=request_key,
+            title=data.title,
+            amount_minor=amount,
+            due_at=data.due_at,
         )
         db.add(invoice)
         db.flush()
@@ -54,6 +58,19 @@ def issue(sessions, actor, invoice_id):
 
 
 def simulate_payment(sessions, actor, invoice_id):
+    """Record a demo payment and close the invoice and its overdue task atomically.
+
+    Args:
+        sessions: SQLAlchemy session factory.
+        actor: Authenticated manager and the scope of the operation.
+        invoice_id: Internal ID of the invoice to pay.
+
+    Returns:
+        The payment created for the invoice, including on repeated calls.
+
+    Raises:
+        OperationError: The actor lacks access or the invoice cannot be paid.
+    """
     actor.require("manager")
     scope = actor.scope
     require_demo(scope.source)
@@ -66,20 +83,35 @@ def simulate_payment(sessions, actor, invoice_id):
         if invoice.state != "open" or invoice.link_expires_at is None or invoice.link_expires_at <= now:
             raise OperationError(409, "Оплата доступна для выставленного счёта с действующей ссылкой.")
         payment = Payment(
-            organization_id=scope.organization_id, integration_id=scope.integration_id,
-            invoice_id=invoice.id, external_id=f"demo-invoice-{invoice.id:06d}",
-            amount_minor=invoice.amount_minor, currency=invoice.currency,
-            provider_status="succeeded", provider_created_at=now, verified_at=now,
-            attempted_at=now, check_state="confirmed",
+            organization_id=scope.organization_id,
+            integration_id=scope.integration_id,
+            invoice_id=invoice.id,
+            external_id=f"demo-invoice-{invoice.id:06d}",
+            amount_minor=invoice.amount_minor,
+            currency=invoice.currency,
+            provider_status="succeeded",
+            provider_created_at=now,
+            verified_at=now,
+            attempted_at=now,
+            check_state="confirmed",
         )
         invoice.state = "paid"
         db.add(payment)
         db.flush()
-        record(db, scope, actor.request_id, "invoice.paid", invoice, actor_id=actor.user_id,
-               state="paid", payment_id=payment.id)
+        record(
+            db,
+            scope,
+            actor.request_id,
+            "invoice.paid",
+            invoice,
+            actor_id=actor.user_id,
+            state="paid",
+            payment_id=payment.id,
+        )
         record(db, scope, actor.request_id, "payment.simulated", payment, actor_id=actor.user_id, invoice_id=invoice.id)
-        close_for_invoice(db, scope, invoice.id, reason="paid", now=now,
-                          request_id=actor.request_id, actor_id=actor.user_id)
+        close_for_invoice(
+            db, scope, invoice.id, reason="paid", now=now, request_id=actor.request_id, actor_id=actor.user_id
+        )
         return payment
 
 
@@ -88,10 +120,16 @@ def public_invoice(sessions, mode, token):
     if len(token) != 43:
         raise OperationError(404, "Демоссылка не найдена или истекла.")
     with sessions() as db:
-        invoice = db.scalar(select(Invoice).join(Integration, Integration.id == Invoice.integration_id).where(
-            Integration.source == "demo", Invoice.demo_token == token,
-            Invoice.state.in_(["open", "paid"]), Invoice.link_expires_at > utcnow(),
-        ))
+        invoice = db.scalar(
+            select(Invoice)
+            .join(Integration, Integration.id == Invoice.integration_id)
+            .where(
+                Integration.source == "demo",
+                Invoice.demo_token == token,
+                Invoice.state.in_(["open", "paid"]),
+                Invoice.link_expires_at > utcnow(),
+            )
+        )
         if invoice is None:
             raise OperationError(404, "Демоссылка не найдена или истекла.")
         return invoice

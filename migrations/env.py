@@ -1,9 +1,8 @@
-import sqlalchemy as sa
 from alembic import context
 
+from app.core import models  # noqa: F401 — register model metadata
 from app.core.config import Settings
 from app.core.db import Base, UTCDateTime, make_engine
-from app.core import models  # noqa: F401 — register model metadata
 
 
 def render_item(kind, item, autogen_context):

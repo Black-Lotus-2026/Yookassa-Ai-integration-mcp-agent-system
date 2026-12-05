@@ -3,7 +3,7 @@ from typing import Annotated, Protocol
 
 from pydantic import AfterValidator, BaseModel, ConfigDict, Field
 
-from app.core.schemas import ExternalID, MAX_MINOR, as_utc
+from app.core.schemas import MAX_MINOR, ExternalID, as_utc
 
 PaymentStatus = {"pending", "waiting_for_capture", "succeeded", "canceled"}
 RefundStatus = {"pending", "succeeded", "canceled"}

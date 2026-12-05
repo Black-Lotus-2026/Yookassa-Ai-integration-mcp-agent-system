@@ -17,8 +17,24 @@ dependencies = [
 ]
 
 [dependency-groups]
-dev = ["pytest>=9,<10"]
+dev = [
+    "pytest>=9,<10",
+    "ruff>=0.15,<1",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "D2", "D3", "D4"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.format]
+docstring-code-format = true

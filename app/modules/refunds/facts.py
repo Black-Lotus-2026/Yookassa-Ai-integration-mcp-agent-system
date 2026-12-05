@@ -5,7 +5,11 @@ from pydantic import BaseModel, Field
 
 from app.core.db import utcnow
 from app.integrations.yookassa.contracts import (
-    PaymentSnapshot, RefundSnapshot, RefundStatus, SourceDenied, SourceError,
+    PaymentSnapshot,
+    RefundSnapshot,
+    RefundStatus,
+    SourceDenied,
+    SourceError,
 )
 
 
@@ -16,13 +20,24 @@ class RefundFacts(BaseModel):
     refunds: list[RefundSnapshot] = Field(default_factory=list)
     refunds_received_at: datetime | None = None
     result: Literal["confirmed", "unverified", "payment_unsuccessful"] = "unverified"
-    problem: Literal["payment_unavailable", "history_unavailable", "history_forbidden", "conflicting_history"] | None = None
+    problem: (
+        Literal["payment_unavailable", "history_unavailable", "history_forbidden", "conflicting_history"] | None
+    ) = None
     returned_minor: int | None = None
     pending_minor: int | None = None
     remaining_minor: int | None = None
 
 
 async def collect_history(reader, facts):
+    """Collect and validate paginated refunds for a verified payment.
+
+    Args:
+        reader: Payment provider reader for the selected integration.
+        facts: Facts to update in place. Must contain a verified payment.
+
+    Returns:
+        The updated facts. Missing or conflicting history leaves the balance unverified.
+    """
     payment = facts.payment
     refunds = {}
     seen_cursors = set()

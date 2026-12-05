@@ -1,8 +1,15 @@
 from datetime import datetime
 
 from sqlalchemy import (
-    BigInteger, CheckConstraint, ForeignKey, ForeignKeyConstraint, Index, JSON,
-    String, Text, UniqueConstraint,
+    JSON,
+    BigInteger,
+    CheckConstraint,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    String,
+    Text,
+    UniqueConstraint,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -28,9 +35,7 @@ class User(Base):
 
 class Membership(Base):
     __tablename__ = "memberships"
-    __table_args__ = (
-        CheckConstraint("role IN ('operator', 'manager', 'finance')", name="membership_role"),
-    )
+    __table_args__ = (CheckConstraint("role IN ('operator', 'manager', 'finance')", name="membership_role"),)
 
     organization_id: Mapped[int] = mapped_column(ForeignKey("organizations.id"), primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), primary_key=True)
@@ -41,7 +46,9 @@ class LoginSession(Base):
     __tablename__ = "sessions"
     __table_args__ = (
         ForeignKeyConstraint(["organization_id", "user_id"], ["memberships.organization_id", "memberships.user_id"]),
-        ForeignKeyConstraint(["organization_id", "integration_id"], ["integrations.organization_id", "integrations.id"]),
+        ForeignKeyConstraint(
+            ["organization_id", "integration_id"], ["integrations.organization_id", "integrations.id"]
+        ),
     )
 
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
@@ -69,7 +76,9 @@ class Integration(Base):
 class Invoice(Base):
     __tablename__ = "invoices"
     __table_args__ = (
-        ForeignKeyConstraint(["organization_id", "integration_id"], ["integrations.organization_id", "integrations.id"]),
+        ForeignKeyConstraint(
+            ["organization_id", "integration_id"], ["integrations.organization_id", "integrations.id"]
+        ),
         UniqueConstraint("organization_id", "integration_id", "id"),
         UniqueConstraint("organization_id", "integration_id", "request_key"),
         CheckConstraint("state IN ('draft', 'open', 'paid', 'expired')", name="invoice_state"),
@@ -96,9 +105,13 @@ class Invoice(Base):
 class Payment(Base):
     __tablename__ = "payments"
     __table_args__ = (
-        ForeignKeyConstraint(["organization_id", "integration_id"], ["integrations.organization_id", "integrations.id"]),
-        ForeignKeyConstraint(["organization_id", "integration_id", "invoice_id"],
-                             ["invoices.organization_id", "invoices.integration_id", "invoices.id"]),
+        ForeignKeyConstraint(
+            ["organization_id", "integration_id"], ["integrations.organization_id", "integrations.id"]
+        ),
+        ForeignKeyConstraint(
+            ["organization_id", "integration_id", "invoice_id"],
+            ["invoices.organization_id", "invoices.integration_id", "invoices.id"],
+        ),
         UniqueConstraint("organization_id", "integration_id", "id"),
         UniqueConstraint("organization_id", "integration_id", "external_id"),
         CheckConstraint("amount_minor IS NULL OR amount_minor > 0", name="payment_positive_money"),
@@ -122,8 +135,10 @@ class Payment(Base):
 class Refund(Base):
     __tablename__ = "refunds"
     __table_args__ = (
-        ForeignKeyConstraint(["organization_id", "integration_id", "payment_id"],
-                             ["payments.organization_id", "payments.integration_id", "payments.id"]),
+        ForeignKeyConstraint(
+            ["organization_id", "integration_id", "payment_id"],
+            ["payments.organization_id", "payments.integration_id", "payments.id"],
+        ),
         UniqueConstraint("organization_id", "integration_id", "external_id"),
         CheckConstraint("amount_minor > 0", name="refund_positive_money"),
         Index("ix_refunds_payment", "organization_id", "integration_id", "payment_id"),
@@ -145,8 +160,10 @@ class Refund(Base):
 class RefundCase(Base):
     __tablename__ = "refund_cases"
     __table_args__ = (
-        ForeignKeyConstraint(["organization_id", "integration_id", "payment_id"],
-                             ["payments.organization_id", "payments.integration_id", "payments.id"]),
+        ForeignKeyConstraint(
+            ["organization_id", "integration_id", "payment_id"],
+            ["payments.organization_id", "payments.integration_id", "payments.id"],
+        ),
         CheckConstraint("state IN ('open', 'resolved')", name="refund_case_state"),
         Index("ix_refund_cases_scope", "organization_id", "integration_id"),
         UniqueConstraint("organization_id", "integration_id", "request_key"),
@@ -175,8 +192,10 @@ class RefundCase(Base):
 class Task(Base):
     __tablename__ = "tasks"
     __table_args__ = (
-        ForeignKeyConstraint(["organization_id", "integration_id", "invoice_id"],
-                             ["invoices.organization_id", "invoices.integration_id", "invoices.id"]),
+        ForeignKeyConstraint(
+            ["organization_id", "integration_id", "invoice_id"],
+            ["invoices.organization_id", "invoices.integration_id", "invoices.id"],
+        ),
         UniqueConstraint("organization_id", "invoice_id", "kind"),
         CheckConstraint("state IN ('open', 'closed')", name="task_state"),
         Index("ix_tasks_scope", "organization_id", "integration_id", "state"),
@@ -197,7 +216,9 @@ class Task(Base):
 class AuditEvent(Base):
     __tablename__ = "audit_events"
     __table_args__ = (
-        ForeignKeyConstraint(["organization_id", "integration_id"], ["integrations.organization_id", "integrations.id"]),
+        ForeignKeyConstraint(
+            ["organization_id", "integration_id"], ["integrations.organization_id", "integrations.id"]
+        ),
         Index("ix_audit_scope_object", "organization_id", "integration_id", "object_type", "object_id"),
     )
 

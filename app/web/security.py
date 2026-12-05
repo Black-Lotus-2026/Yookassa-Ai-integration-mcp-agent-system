@@ -14,7 +14,9 @@ def session_cookie_name(request):
 
 def actor(request: Request):
     user = auth.get_actor(
-        request.app.state.sessions, request.app.state.settings, request.cookies.get(session_cookie_name(request)),
+        request.app.state.sessions,
+        request.app.state.settings,
+        request.cookies.get(session_cookie_name(request)),
         request.state.request_id,
     )
     request.state.actor = user
@@ -43,7 +45,11 @@ def request_key(raw):
 
 def set_session_cookie(response, request, token):
     response.set_cookie(
-        session_cookie_name(request), token, max_age=int(auth.LIFETIME.total_seconds()), httponly=True,
-        secure=request.app.state.settings.cookie_secure, samesite="strict",
+        session_cookie_name(request),
+        token,
+        max_age=int(auth.LIFETIME.total_seconds()),
+        httponly=True,
+        secure=request.app.state.settings.cookie_secure,
+        samesite="strict",
     )
     return response

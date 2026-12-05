@@ -26,10 +26,12 @@ class Scope:
 
     def lock_integration(self, db):
         db.execute(
-            select(Integration.id).where(
+            select(Integration.id)
+            .where(
                 Integration.organization_id == self.organization_id,
                 Integration.id == self.integration_id,
-            ).with_for_update()
+            )
+            .with_for_update()
         ).scalar_one()
 
     def get(self, db, model, item_id, *, lock=False):

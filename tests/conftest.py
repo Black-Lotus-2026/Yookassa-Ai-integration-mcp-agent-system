@@ -58,7 +58,9 @@ def demo(database_url):
 
 def signed_in(app, username="operator", organization="studio", password="demo-operations"):
     client = TestClient(app)
-    response = client.post("/api/v1/session", json=dict(username=username, organization=organization, password=password))
+    response = client.post(
+        "/api/v1/session", json=dict(username=username, organization=organization, password=password)
+    )
     assert response.status_code == 200, response.text
     client.headers["X-CSRF-Token"] = response.json()["csrf_token"]
     return client

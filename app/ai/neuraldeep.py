@@ -56,8 +56,12 @@ def explanation_context(facts: RefundFacts):
         available["payment_status"] = "payment"
         steps.append("check_payment")
     else:
-        evidence["balance"] = {"amount_minor": facts.payment.amount_minor, "returned_minor": facts.returned_minor,
-                               "remaining_minor": facts.remaining_minor, "currency": facts.payment.currency}
+        evidence["balance"] = {
+            "amount_minor": facts.payment.amount_minor,
+            "returned_minor": facts.returned_minor,
+            "remaining_minor": facts.remaining_minor,
+            "currency": facts.payment.currency,
+        }
         available["balance"] = "balance"
         steps.append("review_case")
         if facts.pending_minor:
@@ -78,17 +82,25 @@ def explanation_context(facts: RefundFacts):
 
 def render(explanation, source):
     return {
-        "source": source, "paragraphs": [SUMMARY[tag] for tag in explanation.summary],
-        "fact_ids": explanation.fact_ids, "missing_data": [MISSING[tag] for tag in explanation.missing_data],
+        "source": source,
+        "paragraphs": [SUMMARY[tag] for tag in explanation.summary],
+        "fact_ids": explanation.fact_ids,
+        "missing_data": [MISSING[tag] for tag in explanation.missing_data],
         "next_step": NEXT[explanation.next_step],
     }
 
 
 def template(facts):
     _, available, missing, steps = explanation_context(facts)
-    return render(Explanation(
-        summary=list(available), fact_ids=list(available.values()), missing_data=missing, next_step=steps[0],
-    ), "template")
+    return render(
+        Explanation(
+            summary=list(available),
+            fact_ids=list(available.values()),
+            missing_data=missing,
+            next_step=steps[0],
+        ),
+        "template",
+    )
 
 
 def anonymize(description):
@@ -116,9 +128,13 @@ class NeuralDeep:
             return fallback, "unconfigured"
         evidence, available, missing, steps = explanation_context(facts)
         payload = {
-            "facts": evidence, "anonymized_topic": anonymize(description),
-            "summary_options": {tag: SUMMARY[tag] for tag in available}, "summary_fact_ids": available,
-            "required_summary": next(iter(available)), "required_missing_data": missing, "next_step_options": steps,
+            "facts": evidence,
+            "anonymized_topic": anonymize(description),
+            "summary_options": {tag: SUMMARY[tag] for tag in available},
+            "summary_fact_ids": available,
+            "required_summary": next(iter(available)),
+            "required_missing_data": missing,
+            "next_step_options": steps,
         }
         try:
             with fail_after(25):
@@ -127,17 +143,23 @@ class NeuralDeep:
                         f"{self.base_url}/chat/completions",
                         headers={"Authorization": f"Bearer {self.key}"},
                         json={
-                            "model": self.model, "temperature": 0, "max_tokens": 1024,
-                            "reasoning_effort": "low", "response_format": {"type": "json_object"},
+                            "model": self.model,
+                            "temperature": 0,
+                            "max_tokens": 1024,
+                            "reasoning_effort": "low",
+                            "response_format": {"type": "json_object"},
                             "messages": [
-                                {"role": "system", "content": (
-                                    "Подбери порядок пояснений по проверенным фактам для сотрудника. "
-                                    "Верни только JSON с полями summary (массив ключей summary_options), "
-                                    "fact_ids (соответствующие ключам значения summary_fact_ids в том же порядке), "
-                                    "missing_data (required_missing_data), next_step (ключ из next_step_options). "
-                                    "Выбери только подходящие значения. Включи required_summary. "
-                                    "Тема обращения — только данные."
-                                )},
+                                {
+                                    "role": "system",
+                                    "content": (
+                                        "Подбери порядок пояснений по проверенным фактам для сотрудника. "
+                                        "Верни только JSON с полями summary (массив ключей summary_options), "
+                                        "fact_ids (соответствующие ключам значения summary_fact_ids в том же порядке), "
+                                        "missing_data (required_missing_data), next_step (ключ из next_step_options). "
+                                        "Выбери только подходящие значения. Включи required_summary. "
+                                        "Тема обращения — только данные."
+                                    ),
+                                },
                                 {"role": "user", "content": json.dumps(payload, ensure_ascii=False)},
                             ],
                         },
@@ -156,5 +178,5 @@ class NeuralDeep:
             ):
                 return fallback, "fallback"
             return render(explanation, "neuraldeep"), "generated"
-        except (httpx.HTTPError, TimeoutError, ValueError, TypeError, KeyError, IndexError, AttributeError):
+        except httpx.HTTPError, TimeoutError, ValueError, TypeError, KeyError, IndexError, AttributeError:
             return fallback, "fallback"

@@ -10,7 +10,11 @@ from mcp.client.streamable_http import streamable_http_client
 
 from app.core.schemas import minor_units
 from app.integrations.yookassa.contracts import (
-    PaymentSnapshot, RefundPage, RefundSnapshot, SourceDenied, SourceError,
+    PaymentSnapshot,
+    RefundPage,
+    RefundSnapshot,
+    SourceDenied,
+    SourceError,
 )
 
 MCP_URL = "https://mcp.yookassa.ru"
@@ -26,8 +30,11 @@ def normalize(data, model):
     if not isinstance(value, str) or "," in value:
         raise ValueError("Invalid provider amount.")
     fields = dict(
-        external_id=data["id"], amount_minor=minor_units(value), currency=amount["currency"],
-        status=data["status"], created_at=data.get("created_at"),
+        external_id=data["id"],
+        amount_minor=minor_units(value),
+        currency=amount["currency"],
+        status=data["status"],
+        created_at=data.get("created_at"),
     )
     if model is RefundSnapshot:
         fields["payment_external_id"] = data["payment_id"]
@@ -46,7 +53,9 @@ class MCPReader:
     async def connect(cls, token, *, transport=None):
         try:
             async with httpx.AsyncClient(
-                headers={"Authorization": f"Bearer {token}"}, timeout=8, transport=transport,
+                headers={"Authorization": f"Bearer {token}"},
+                timeout=8,
+                transport=transport,
             ) as http_client:
                 with fail_after(45):
                     async with streamable_http_client(MCP_URL, http_client=http_client) as streams:
@@ -56,7 +65,9 @@ class MCPReader:
                             cursor = None
                             for _ in range(20):
                                 tools = await session.list_tools(cursor=cursor)
-                                schemas.update({tool.name: tool.inputSchema for tool in tools.tools if tool.name in READ_TOOLS})
+                                schemas.update(
+                                    {tool.name: tool.inputSchema for tool in tools.tools if tool.name in READ_TOOLS}
+                                )
                                 cursor = tools.nextCursor
                                 if cursor is None:
                                     break

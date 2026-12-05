@@ -68,9 +68,13 @@ YOOKASSA_MCP_TOKEN=токен_этого_тестового_магазина
 ## Проверки и API
 
 ```sh
+uv run --locked ruff check .
+uv run --locked ruff format --check .
 uv run pytest -q
 uv run alembic check
 ```
+
+Для применения автоисправлений и форматирования выполните `uv run --locked ruff check --fix .`, затем `uv run --locked ruff format .`. Правила для докстрингов используют соглашение Google.
 
 По умолчанию pytest запускает миграции на временных SQLite-базах и использует заглушки провайдеров. Чтобы выполнить тот же набор на PostgreSQL, задайте `TEST_DATABASE_URL` для отдельной проверочной БД. Для каждого теста создаётся временная схема.
 

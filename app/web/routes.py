@@ -28,10 +28,17 @@ def go(path):
 
 
 def render(request, page, title, *, status_code=200, **values):
-    return templates.TemplateResponse(request, f"{page}.html", {
-        "title": title, "user": getattr(request.state, "actor", None),
-        "mode": request.app.state.settings.app_mode, **values,
-    }, status_code=status_code)
+    return templates.TemplateResponse(
+        request,
+        f"{page}.html",
+        {
+            "title": title,
+            "user": getattr(request.state, "actor", None),
+            "mode": request.app.state.settings.app_mode,
+            **values,
+        },
+        status_code=status_code,
+    )
 
 
 def validate(model, fields):
@@ -53,8 +60,14 @@ async def write_form(request, user):
 def login_page(request, error=None, status_code=200):
     csrf = token_urlsafe(32)
     response = render(request, "login", "Вход в кабинет", status_code=status_code, login_csrf=csrf, error=error)
-    response.set_cookie(f"{session_cookie_name(request)}_csrf", csrf, max_age=900, httponly=True, samesite="strict",
-                        secure=request.app.state.settings.cookie_secure)
+    response.set_cookie(
+        f"{session_cookie_name(request)}_csrf",
+        csrf,
+        max_age=900,
+        httponly=True,
+        samesite="strict",
+        secure=request.app.state.settings.cookie_secure,
+    )
     return response
 
 
@@ -71,8 +84,13 @@ async def sign_in(request: Request):
         cookie = request.cookies.get(csrf_cookie)
         verify_csrf(request, cookie or "-", form.pop("csrf_token", None) if cookie else None)
         data = validate(SignIn, form)
-        token, _ = auth.login(request.app.state.sessions, request.app.state.settings, username=data.username,
-                              password=data.password, organization_slug=data.organization)
+        token, _ = auth.login(
+            request.app.state.sessions,
+            request.app.state.settings,
+            username=data.username,
+            password=data.password,
+            organization_slug=data.organization,
+        )
     except OperationError as error:
         return login_page(request, error.message, error.status_code)
     response = set_session_cookie(go("/"), request, token)
@@ -106,8 +124,14 @@ def invoice_list(request: Request, user: User):
 def invoice_form(request: Request, user: User):
     require_demo(user.scope.source)
     due = (utcnow().astimezone(MOSCOW) + timedelta(days=1)).replace(second=0, microsecond=0)
-    return render(request, "invoice_form", "Новый счёт", section="invoices",
-                  default_due=due.strftime("%Y-%m-%dT%H:%M"), key=uuid4().hex)
+    return render(
+        request,
+        "invoice_form",
+        "Новый счёт",
+        section="invoices",
+        default_due=due.strftime("%Y-%m-%dT%H:%M"),
+        key=uuid4().hex,
+    )
 
 
 @router.post("/invoices")
@@ -119,7 +143,7 @@ async def invoice_create(request: Request, user: User):
         if due.tzinfo is not None:
             raise ValueError
         fields["due_at"] = due.replace(tzinfo=MOSCOW)
-    except (ValueError, KeyError, TypeError):
+    except ValueError, KeyError, TypeError:
         raise OperationError(422, "Укажите дату и время оплаты по Москве.") from None
     invoice = invoices.create_draft(request.app.state.sessions, user, validate(InvoiceDraft, fields), key)
     return go(f"/invoices/{invoice.id}")
@@ -130,9 +154,17 @@ def invoice_detail(invoice_id: int, request: Request, user: User):
     sessions = request.app.state.sessions
     invoice, payment, task = invoices.related_records(sessions, user, invoice_id)
     events = audit.list_events(sessions, user, item=invoice, related=[obj for obj in (payment, task) if obj])
-    return render(request, "invoice_detail", f"Счёт № {invoice.id:04d}", section="invoices",
-                  invoice=invoice, payment=payment, task=task, events=events,
-                  can_simulate=invoice.state == "open" and invoice.link_expires_at > utcnow())
+    return render(
+        request,
+        "invoice_detail",
+        f"Счёт № {invoice.id:04d}",
+        section="invoices",
+        invoice=invoice,
+        payment=payment,
+        task=task,
+        events=events,
+        can_simulate=invoice.state == "open" and invoice.link_expires_at > utcnow(),
+    )
 
 
 @router.post("/invoices/{invoice_id}/issue")
@@ -172,9 +204,16 @@ async def refresh_payment(request: Request, user: User):
     except OperationError as error:
         if error.status_code not in (404, 422):
             raise
-        return render(request, "payments", "Платежи", section="payments",
-                      rows=queries.list_rows(state.sessions, user, Payment),
-                      entered_id=fields.get("external_id", ""), error=error.message, status_code=error.status_code)
+        return render(
+            request,
+            "payments",
+            "Платежи",
+            section="payments",
+            rows=queries.list_rows(state.sessions, user, Payment),
+            entered_id=fields.get("external_id", ""),
+            error=error.message,
+            status_code=error.status_code,
+        )
     return go(f"/payments/{payment.id}")
 
 
@@ -182,8 +221,15 @@ async def refresh_payment(request: Request, user: User):
 def payment_detail(payment_id: int, request: Request, user: User):
     sessions = request.app.state.sessions
     payment = queries.get_row(sessions, user, Payment, payment_id)
-    return render(request, "payment_detail", "Карточка платежа", section="payments",
-                  payment=payment, cases=queries.cases_for_payment(sessions, user, payment.id), key=uuid4().hex)
+    return render(
+        request,
+        "payment_detail",
+        "Карточка платежа",
+        section="payments",
+        payment=payment,
+        cases=queries.cases_for_payment(sessions, user, payment.id),
+        key=uuid4().hex,
+    )
 
 
 @router.get("/refund-cases")
@@ -206,9 +252,16 @@ def case_detail(case_id: int, request: Request, user: User):
     state = request.app.state
     case = queries.get_row(state.sessions, user, RefundCase, case_id)
     payment = queries.get_row(state.sessions, user, Payment, case.payment_id)
-    return render(request, "case_detail", f"Дело № {case.id:04d}", section="refunds", case=case, payment=payment,
-                  events=audit.list_events(state.sessions, user, item=case),
-                  llm_enabled=bool(state.settings.neuraldeep_api_key.get_secret_value()))
+    return render(
+        request,
+        "case_detail",
+        f"Дело № {case.id:04d}",
+        section="refunds",
+        case=case,
+        payment=payment,
+        events=audit.list_events(state.sessions, user, item=case),
+        llm_enabled=bool(state.settings.neuraldeep_api_key.get_secret_value()),
+    )
 
 
 @router.post("/refund-cases/{case_id}/investigate")

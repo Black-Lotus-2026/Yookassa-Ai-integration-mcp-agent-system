@@ -22,8 +22,11 @@ async def open_case(sessions, actor, data, reader_factory, request_key=None):
                 return existing
         payment = scope.get(db, Payment, data.payment_id)
         case = RefundCase(
-            organization_id=scope.organization_id, integration_id=scope.integration_id,
-            request_key=request_key, payment_id=payment.id, description=data.description,
+            organization_id=scope.organization_id,
+            integration_id=scope.integration_id,
+            request_key=request_key,
+            payment_id=payment.id,
+            description=data.description,
         )
         db.add(case)
         db.flush()
@@ -54,7 +57,7 @@ async def investigate(sessions, actor, case_id, reader_factory):
                 facts.payment = await payments.read_payment(reader, payment.external_id)
                 facts.payment_received_at = utcnow()
                 await collect_history(reader, facts)
-    except (SourceError, TimeoutError):
+    except SourceError, TimeoutError:
         if facts.payment is None:
             facts.problem = "payment_unavailable"
         elif facts.refunds_received_at is None:
@@ -77,17 +80,27 @@ async def investigate(sessions, actor, case_id, reader_factory):
         case.facts = facts.model_dump(mode="json")
         case.explanation_state = "stale" if case.explanation_state in ("generated", "stale") else None
         case.explanation = template(facts)
-        record(db, scope, actor.request_id, "case.investigated", case, actor_id=actor.user_id,
-               result=case.investigation_state)
+        record(
+            db,
+            scope,
+            actor.request_id,
+            "case.investigated",
+            case,
+            actor_id=actor.user_id,
+            result=case.investigation_state,
+        )
         return case
 
 
 def store_refunds(db, scope, payment_id, facts):
     existing = {}
     if facts.refunds:
-        existing = {row.external_id: row for row in db.scalars(scope.query(Refund).where(
-            Refund.external_id.in_([item.external_id for item in facts.refunds])
-        ))}
+        existing = {
+            row.external_id: row
+            for row in db.scalars(
+                scope.query(Refund).where(Refund.external_id.in_([item.external_id for item in facts.refunds]))
+            )
+        }
     if any(row.payment_id != payment_id for row in existing.values()):
         return False
     for item in facts.refunds:
@@ -96,8 +109,10 @@ def store_refunds(db, scope, payment_id, facts):
             continue
         if row is None:
             row = Refund(
-                organization_id=scope.organization_id, integration_id=scope.integration_id,
-                payment_id=payment_id, external_id=item.external_id,
+                organization_id=scope.organization_id,
+                integration_id=scope.integration_id,
+                payment_id=payment_id,
+                external_id=item.external_id,
             )
             db.add(row)
         row.amount_minor = item.amount_minor
@@ -126,7 +141,15 @@ async def explain(sessions, actor, case_id, client):
             return case
         case.explanation = explanation
         case.explanation_state = state
-        record(db, scope, actor.request_id, "case.explained", case, actor_id=actor.user_id, source_kind=explanation["source"])
+        record(
+            db,
+            scope,
+            actor.request_id,
+            "case.explained",
+            case,
+            actor_id=actor.user_id,
+            source_kind=explanation["source"],
+        )
         return case
 
 

@@ -18,18 +18,27 @@ def close_for_invoice(db, scope, invoice_id, *, reason, now, request_id, actor_i
 def sync_deadlines(sessions, request_id, *, now=None):
     now = now or utcnow()
     with sessions.begin() as db:
-        integrations = db.scalars(select(Integration).where(Integration.source == "demo").order_by(Integration.id)).all()
+        integrations = db.scalars(
+            select(Integration).where(Integration.source == "demo").order_by(Integration.id)
+        ).all()
         changed = 0
         for integration in integrations:
             scope = Scope(integration.organization_id, integration.id, integration.source)
             has_task = exists().where(
-                Task.organization_id == Invoice.organization_id, Task.integration_id == Invoice.integration_id,
-                Task.invoice_id == Invoice.id, Task.kind == "invoice_overdue",
+                Task.organization_id == Invoice.organization_id,
+                Task.integration_id == Invoice.integration_id,
+                Task.invoice_id == Invoice.id,
+                Task.kind == "invoice_overdue",
             )
-            invoices = db.scalars(scope.query(Invoice).where(
-                Invoice.state == "open",
-                or_(Invoice.link_expires_at <= now, (Invoice.due_at <= now) & ~has_task),
-            ).order_by(Invoice.id).with_for_update(skip_locked=True)).all()
+            invoices = db.scalars(
+                scope.query(Invoice)
+                .where(
+                    Invoice.state == "open",
+                    or_(Invoice.link_expires_at <= now, (Invoice.due_at <= now) & ~has_task),
+                )
+                .order_by(Invoice.id)
+                .with_for_update(skip_locked=True)
+            ).all()
             for invoice in invoices:
                 if invoice.link_expires_at <= now:
                     invoice.state = "expired"
@@ -40,8 +49,10 @@ def sync_deadlines(sessions, request_id, *, now=None):
                     if db.scalar(scope.query(Task).where(Task.invoice_id == invoice.id)) is not None:
                         continue
                     task = Task(
-                        organization_id=scope.organization_id, integration_id=scope.integration_id,
-                        invoice_id=invoice.id, due_at=invoice.due_at,
+                        organization_id=scope.organization_id,
+                        integration_id=scope.integration_id,
+                        invoice_id=invoice.id,
+                        due_at=invoice.due_at,
                     )
                     db.add(task)
                     db.flush()

@@ -47,8 +47,13 @@ def sign_in(data: SignIn, request: Request, response: Response):
     if request.headers.get("content-type", "").partition(";")[0].strip().lower() != "application/json":
         raise OperationError(415, "Используйте application/json.")
     settings = request.app.state.settings
-    token, session = auth.login(request.app.state.sessions, settings, username=data.username,
-                                password=data.password, organization_slug=data.organization)
+    token, session = auth.login(
+        request.app.state.sessions,
+        settings,
+        username=data.username,
+        password=data.password,
+        organization_slug=data.organization,
+    )
     set_session_cookie(response, request, token)
     return {"csrf_token": session.csrf_token, "expires_at": session.expires_at}
 
@@ -76,8 +81,9 @@ def invoice_create(data: InvoiceDraft, request: Request, user: Writer, idempoten
 @router.get("/invoices/{invoice_id}")
 def invoice_detail(invoice_id: int, request: Request, user: User):
     row, payment, task = invoices.related_records(request.app.state.sessions, user, invoice_id)
-    return dict(serialize(row, user.scope.source),
-                payment_id=payment.id if payment else None, task_id=task.id if task else None)
+    return dict(
+        serialize(row, user.scope.source), payment_id=payment.id if payment else None, task_id=task.id if task else None
+    )
 
 
 @router.post("/invoices/{invoice_id}/issue")
@@ -108,7 +114,9 @@ async def refresh_payment(data: PaymentLookup, request: Request, user: Writer):
 
 @router.get("/refund-cases")
 def case_list(request: Request, user: User):
-    return [serialize(row, user.scope.source) for row in queries.list_rows(request.app.state.sessions, user, RefundCase)]
+    return [
+        serialize(row, user.scope.source) for row in queries.list_rows(request.app.state.sessions, user, RefundCase)
+    ]
 
 
 @router.post("/refund-cases", status_code=201)
@@ -148,8 +156,17 @@ def task_list(request: Request, user: User):
 @router.get("/audit-events")
 def audit_list(request: Request, user: User):
     rows = audit.list_events(request.app.state.sessions, user)
-    return [{
-        "id": row.id, "actor_id": row.actor_id, "action": row.action, "object_type": row.object_type,
-        "object_id": row.object_id, "request_id": row.request_id, "changes": row.changes,
-        "source": row.source, "created_at": row.created_at,
-    } for row in rows]
+    return [
+        {
+            "id": row.id,
+            "actor_id": row.actor_id,
+            "action": row.action,
+            "object_type": row.object_type,
+            "object_id": row.object_id,
+            "request_id": row.request_id,
+            "changes": row.changes,
+            "source": row.source,
+            "created_at": row.created_at,
+        }
+        for row in rows
+    ]

@@ -46,16 +46,24 @@ def create_app(settings=None, *, sessions=None, readers=None, llm=None):
             return JSONResponse({"detail": error.message}, status_code=error.status_code)
         if error.status_code == 401:
             return RedirectResponse("/login", status_code=303)
-        return routes.render(request, "error", "Не удалось выполнить действие",
-                             status_code=error.status_code, error=error.message)
+        return routes.render(
+            request, "error", "Не удалось выполнить действие", status_code=error.status_code, error=error.message
+        )
 
     @app.exception_handler(RequestValidationError)
     def validation_error(request: Request, error: RequestValidationError):
         if request.url.path.startswith("/api/"):
-            return JSONResponse({"detail": "Проверьте параметры запроса.",
-                                 "fields": [item["loc"] for item in error.errors()]}, status_code=422)
-        return routes.render(request, "error", "Не удалось открыть страницу",
-                             status_code=422, error="Проверьте адрес страницы и параметры запроса.")
+            return JSONResponse(
+                {"detail": "Проверьте параметры запроса.", "fields": [item["loc"] for item in error.errors()]},
+                status_code=422,
+            )
+        return routes.render(
+            request,
+            "error",
+            "Не удалось открыть страницу",
+            status_code=422,
+            error="Проверьте адрес страницы и параметры запроса.",
+        )
 
     app.mount("/static", StaticFiles(directory=WEB_DIR / "static"), name="static")
     app.include_router(api.router)

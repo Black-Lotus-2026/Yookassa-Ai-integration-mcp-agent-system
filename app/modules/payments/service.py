@@ -13,8 +13,10 @@ def begin_check(sessions, scope, external_id):
             if scope.source == "demo":
                 raise OperationError(404, "Платёж с таким ID не найден.")
             payment = Payment(
-                organization_id=scope.organization_id, integration_id=scope.integration_id,
-                external_id=external_id, revision=0,
+                organization_id=scope.organization_id,
+                integration_id=scope.integration_id,
+                external_id=external_id,
+                revision=0,
             )
             db.add(payment)
         payment.revision += 1
@@ -45,8 +47,9 @@ def finish_check(sessions, actor, payment_id, revision, snapshot, received_at):
             payment.provider_created_at = snapshot.created_at
             payment.verified_at = received_at
             payment.check_state = "confirmed"
-        record(db, scope, actor.request_id, "payment.checked", payment, actor_id=actor.user_id,
-               result=payment.check_state)
+        record(
+            db, scope, actor.request_id, "payment.checked", payment, actor_id=actor.user_id, result=payment.check_state
+        )
         return payment
 
 
